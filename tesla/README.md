@@ -37,7 +37,8 @@ the key with the car) is described in the
 
 On the page: choose the backend, enter its address (and the car's VIN for the proxy; the web user and password for the
 ESP32), **Save**, then **Test the link**. The test says whether the backend answers and whether the car is awake; it never
-wakes the car.
+wakes the car, and gives up after 15 seconds. The page cannot tell whether the key is paired: an awake car with a battery
+level on the Test means it is paired (a sleeping car says only that it sleeps; try again when it is awake).
 
 ## Run it
 
@@ -51,11 +52,12 @@ docker run -d --name gleanvolt-plugin-tesla --restart unless-stopped --network h
 ```
 
 ```sh
-curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s tesla
+curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-tesla --port 8113 tesla
 ```
 
 The page is on port 8113. Start it, then accept it in Gleanvolt under **Settings → Plugins**. Only one car plugin is
-installed at a time. The zips are on the [releases](https://github.com/mpospisil/gleanvolt-tesla/releases) page; run
+installed at a time: installing another `.deb` replaces it. The installer checks only for a Docker copy of this same
+plugin, not for another car plugin running in Docker; stop that one yourself. The zips are on the [releases](https://github.com/mpospisil/gleanvolt-tesla/releases) page; run
 `Gleanvolt.Plugin.Tesla` from inside the unpacked platform folder. There is no winget package yet.
 
 ## Configuration

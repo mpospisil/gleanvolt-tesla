@@ -103,7 +103,7 @@ browser reaches it (`http://<this machine>:8112/`).
 ### Debian, Ubuntu, Raspberry Pi OS (.deb)
 
 ```sh
-curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s tesla-wallconnector
+curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-tesla --port 8112 tesla-wallconnector
 ```
 
 This installs the newest `gleanvolt-plugin-tesla-wallconnector` package and starts its systemd service at once (amd64
@@ -111,8 +111,10 @@ and arm64). Run it again to upgrade. The page is on port 8112. Settings are in
 `/etc/gleanvolt-plugin-tesla-wallconnector/plugin.env`, data in `/var/lib/gleanvolt-plugin-tesla-wallconnector`. Check it with
 `systemctl status gleanvolt-plugin-tesla-wallconnector` and `journalctl -u gleanvolt-plugin-tesla-wallconnector`.
 
-Only one charger plugin is installed at a time: installing another replaces it, and `install.sh` refuses while a Docker
-copy of a charger plugin is running.
+This plugin lives outside the installer's list of built-in plugins, hence `--repo` (and `--port`, so the installer checks
+the port is free). Only one charger plugin is installed at a time: installing another `.deb` replaces it. The installer
+does not know this plugin is a charger, so it checks only for a Docker copy of this same plugin: stop and remove any
+other charger plugin running in Docker yourself first.
 
 ### From the zip (Windows, Linux)
 
@@ -138,7 +140,9 @@ On Windows, `Gleanvolt.Plugin.TeslaWallConnector.exe`. Nothing needs .NET instal
    neither.
 4. Under **Car link**, choose the backend, enter its address (and the car's VIN for the proxy; the web user and password
    for the ESP32), **Save**, then **Test the link**. It says whether the backend answers, and whether the car is awake;
-   it never wakes the car.
+   it never wakes the car, and gives up after 15 seconds. The page cannot tell whether the key is paired: an awake car
+   with a battery level on the Test means it is paired (a sleeping car says only that it sleeps; try again when it is
+   awake).
 5. Start a charging mode on Gleanvolt's **Charging plan**, in **dry run** first (below).
 
 Gleanvolt remembers the first charger plugin it accepts and lets in no other; to switch, stop the old one and press
