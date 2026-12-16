@@ -164,6 +164,92 @@ public class ProxyLinkTests
     }
 
     [Fact]
+    public async Task A_success_reason_with_a_prefix_is_still_done()
+    {
+        var proxy = new FakeProxy().On("charge_start", FakeProxy.Command(false, "car could not execute command: is_charging"), HttpStatusCode.ServiceUnavailable);
+
+        await Link(proxy).StartChargingAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Stop_answered_is_charging_is_Rejected()
+    {
+        var proxy = new FakeProxy().On("charge_stop", FakeProxy.Command(false, "is_charging"), HttpStatusCode.ServiceUnavailable);
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).StopChargingAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+    }
+
+    [Theory]
+    [InlineData("command did not complete")]
+    [InlineData("incomplete")]
+    public async Task Free_text_containing_complete_is_Rejected(string reason)
+    {
+        var proxy = new FakeProxy().On("charge_start", FakeProxy.Command(false, reason), HttpStatusCode.ServiceUnavailable);
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).StartChargingAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+    }
+
+    [Fact]
+    public async Task A_non_JSON_error_body_containing_complete_is_Rejected_and_truncated()
+    {
+        var body = "<html>could not complete " + new string('x', 500) + "</html>";
+        var proxy = new FakeProxy().On("charge_start", body, HttpStatusCode.ServiceUnavailable);
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).StartChargingAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+        Assert.True(error.Message.Length < 300);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[1,2]")]
+    [InlineData("42")]
+    [InlineData("""{"response":{"response":{"vehicleSleepStatus":7}}}""")]
+    public async Task A_malformed_body_controller_answer_is_Rejected(string json)
+    {
+        var proxy = new FakeProxy().On("body_controller_state", json);
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).ReadAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("[]")]
+    [InlineData("""{"response":{"response":{"charge_state":5}}}""")]
+    public async Task A_malformed_vehicle_data_answer_is_Rejected(string json)
+    {
+        var proxy = new FakeProxy()
+            .On("body_controller_state", FakeProxy.BodyController(asleep: false))
+            .On("vehicle_data", json);
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).ReadAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+    }
+
+    [Theory]
+    [InlineData("[1]")]
+    [InlineData("""{"version":5}""")]
+    [InlineData("")]
+    public async Task Check_tolerates_odd_version_bodies(string json)
+    {
+        var proxy = new FakeProxy().On("/api/proxy/1/version", json);
+
+        var check = await Link(proxy).CheckAsync(CancellationToken.None);
+
+        Assert.True(check.Reachable);
+        Assert.Null(check.BackendVersion);
+    }
+
+    [Fact]
     public async Task Check_reports_the_proxy_version()
     {
         var proxy = new FakeProxy().On("/api/proxy/1/version", """{"version":"2.5.0"}""");

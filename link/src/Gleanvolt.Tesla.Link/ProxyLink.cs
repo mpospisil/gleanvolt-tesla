@@ -15,14 +15,19 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
 
     public async Task<TeslaChargeState> ReadAsync(CancellationToken ct)
     {
-        var body = await SendAsync(HttpMethod.Get, "body_controller_state", null, ct);
-        if (Unwrap(body).TryGetProperty("vehicleSleepStatus", out var sleep) && sleep.GetString() == Asleep)
+        var body = await SendAsync(HttpMethod.Get, "body_controller_state", null, [], ct);
+        if (Unwrap(body) is { ValueKind: JsonValueKind.Object } bodyState
+            && bodyState.TryGetProperty("vehicleSleepStatus", out var sleep)
+            && sleep.ValueKind == JsonValueKind.String
+            && sleep.GetString() == Asleep)
         {
             return new TeslaChargeState(Asleep: true);
         }
 
-        var data = await SendAsync(HttpMethod.Get, "vehicle_data?endpoints=charge_state", null, ct);
-        if (!Unwrap(data).TryGetProperty("charge_state", out var charge))
+        var data = await SendAsync(HttpMethod.Get, "vehicle_data?endpoints=charge_state", null, [], ct);
+        if (Unwrap(data) is not { ValueKind: JsonValueKind.Object } dataState
+            || !dataState.TryGetProperty("charge_state", out var charge)
+            || charge.ValueKind != JsonValueKind.Object)
         {
             throw new TeslaLinkException(TeslaLinkFailure.Rejected, "The proxy's answer had no charge_state.");
         }
@@ -31,7 +36,7 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
             Asleep: false,
             BatteryPercent: Number(charge, "battery_level"),
             ChargeLimitPercent: (int?)Number(charge, "charge_limit_soc"),
-            Charging: charge.TryGetProperty("charging_state", out var state) ? MapState(state.GetString()) : TeslaChargingState.Unknown,
+            Charging: charge.TryGetProperty("charging_state", out var state) && state.ValueKind == JsonValueKind.String ? MapState(state.GetString()) : TeslaChargingState.Unknown,
             ChargeAmps: (int?)Number(charge, "charge_amps"),
             RangeKm: Number(charge, "battery_range") is { } miles ? Math.Round(miles * KmPerMile, 1) : null);
     }
@@ -52,7 +57,7 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
             EnsureSetUp();
             using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri("/api/proxy/1/version"));
             using var response = await Send(request, ct);
-            var json = await response.Content.ReadAsStringAsync(ct);
+            var json = await ReadBody(response, ct);
             if (!response.IsSuccessStatusCode)
             {
                 return new TeslaLinkCheck(false, null, $"The proxy answered {(int)response.StatusCode}.");
@@ -62,7 +67,12 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
             try
             {
                 using var doc = JsonDocument.Parse(json);
-                version = doc.RootElement.TryGetProperty("version", out var v) ? v.GetString() : null;
+                if (doc.RootElement.ValueKind == JsonValueKind.Object
+                    && doc.RootElement.TryGetProperty("version", out var v)
+                    && v.ValueKind == JsonValueKind.String)
+                {
+                    version = v.GetString();
+                }
             }
             catch (JsonException)
             {
@@ -77,49 +87,60 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
         }
     }
 
-    private async Task CommandAsync(string command, HttpContent? content, string[] successReasons, CancellationToken ct)
-    {
-        try
-        {
-            await SendAsync(HttpMethod.Post, $"command/{command}?wait=true", content, ct);
-        }
-        catch (TeslaLinkException error) when (error.Failure == TeslaLinkFailure.Rejected && successReasons.Any(r => error.Message.Contains(r, StringComparison.Ordinal)))
-        {
-            // The car is already where the command would take it.
-        }
-    }
+    private async Task CommandAsync(string command, HttpContent? content, string[] successReasons, CancellationToken ct) =>
+        await SendAsync(HttpMethod.Post, $"command/{command}?wait=true", content, successReasons, ct);
 
-    private async Task<JsonElement> SendAsync(HttpMethod method, string path, HttpContent? content, CancellationToken ct)
+    /// <summary>
+    /// Sends one request and returns the answer's JSON, or default when a success answer has none. A refusal whose reason is
+    /// one of <paramref name="successReasons"/> (the car is already where the command leads) counts as success.
+    /// </summary>
+    private async Task<JsonElement> SendAsync(HttpMethod method, string path, HttpContent? content, string[] successReasons, CancellationToken ct)
     {
         EnsureSetUp();
         using var request = new HttpRequestMessage(method, BuildUri($"/api/1/vehicles/{Uri.EscapeDataString(options.Vin!)}/{path}")) { Content = content };
         using var response = await Send(request, ct);
         var text = await ReadBody(response, ct);
 
-        JsonElement root = default;
-        var parsed = false;
+        JsonDocument? doc = null;
         try
         {
-            root = JsonDocument.Parse(text).RootElement.Clone();
-            parsed = true;
+            doc = JsonDocument.Parse(text);
         }
         catch (JsonException)
         {
             // Handled below: a failure carries whatever text the proxy sent.
         }
 
-        var inner = parsed ? Unwrap(root) : default;
-        var failed = !response.IsSuccessStatusCode
-            || (parsed && inner.ValueKind == JsonValueKind.Object && inner.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.False);
-        if (failed)
+        using (doc)
         {
-            var reason = parsed && inner.ValueKind == JsonValueKind.Object && inner.TryGetProperty("reason", out var r) ? r.GetString() : null;
-            reason = string.IsNullOrWhiteSpace(reason) ? (string.IsNullOrWhiteSpace(text) ? response.StatusCode.ToString() : text) : reason;
+            var root = doc?.RootElement ?? default;
+            var inner = Unwrap(root);
+            var isObject = inner.ValueKind == JsonValueKind.Object;
+            var failed = !response.IsSuccessStatusCode
+                || (isObject && inner.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.False);
+            if (!failed)
+            {
+                return doc is null ? default : root.Clone();
+            }
+
+            var reason = isObject && inner.TryGetProperty("reason", out var r) && r.ValueKind == JsonValueKind.String ? r.GetString()?.Trim() : null;
+            if (!string.IsNullOrEmpty(reason))
+            {
+                if (successReasons.Any(s => reason == s || reason.EndsWith(": " + s, StringComparison.Ordinal)))
+                {
+                    return default;
+                }
+            }
+            else
+            {
+                reason = string.IsNullOrWhiteSpace(text) ? response.StatusCode.ToString() : Truncate(text.Trim());
+            }
+
             throw new TeslaLinkException(TeslaLinkFailure.Rejected, $"The proxy refused: {reason} (HTTP {(int)response.StatusCode}).");
         }
-
-        return parsed ? root : default;
     }
+
+    private static string Truncate(string text) => text.Length <= 200 ? text : text[..200] + "...";
 
     private async Task<HttpResponseMessage> Send(HttpRequestMessage request, CancellationToken ct)
     {
