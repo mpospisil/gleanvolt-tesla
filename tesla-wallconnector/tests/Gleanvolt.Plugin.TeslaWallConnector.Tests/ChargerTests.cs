@@ -531,6 +531,36 @@ public sealed class ChargerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task After_a_restart_a_setpoint_starts_a_car_that_holds_its_own_stop()
+    {
+        // Gleanvolt paused on its way down (charge_stop); the Tesla holds that stop by itself. The plugin restarts and
+        // remembers no pause, so the setpoint alone would set amps on a car that never starts again.
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Stopped, 16);
+        var charger = Charger();
+        var hub = await ConnectAsync(charger);
+
+        var result = await hub.SetCurrentAsync(10);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read", "SetChargingAmps(10)", "StartCharging"], _link.Calls);
+    }
+
+    [Theory]
+    [InlineData(TeslaChargingState.Charging)]
+    [InlineData(TeslaChargingState.Starting)]
+    [InlineData(TeslaChargingState.Complete)]
+    public async Task A_setpoint_on_a_car_that_is_not_stopped_only_sets_the_amps(TeslaChargingState state)
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, state, 16);
+        var hub = await ConnectAsync(Charger());
+
+        var result = await hub.SetCurrentAsync(10);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read", "SetChargingAmps(10)"], _link.Calls);
+    }
+
+    [Fact]
     public async Task Three_amps_pauses()
     {
         var charger = Charger();
@@ -553,6 +583,8 @@ public sealed class ChargerTests : IAsyncLifetime
     [Fact]
     public async Task A_setpoint_above_the_maximum_is_clamped()
     {
+        // Already charging, so the setpoint is only the amps (a Stopped car would also be started).
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Charging, 16);
         var hub = await ConnectAsync(Charger());
 
         var result = await hub.SetCurrentAsync(40);
@@ -565,6 +597,7 @@ public sealed class ChargerTests : IAsyncLifetime
     [Fact]
     public async Task The_maximum_and_phases_come_from_the_page()
     {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Charging, 16);
         _harness.Settings.Get("maxCurrentAmps").Save("10");
         _harness.Settings.Get("phases").Save("1");
         // Gleanvolt's charge control set up to match: it refuses a charger whose range does not fit.

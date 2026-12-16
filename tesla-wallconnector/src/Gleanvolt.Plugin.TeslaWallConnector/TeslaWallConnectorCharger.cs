@@ -186,17 +186,19 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         }
     }
 
-    // A setpoint, and out of a pause the start, amps first so the car does not start at whatever it held before. The
-    // pause is let go only once the start is done.
+    // A setpoint, and the start when Gleanvolt wants the car charging but it is not: out of a pause, or a car that reads
+    // Stopped (a Tesla holds a stop by itself, so after a plugin restart, which forgets the pause Gleanvolt set on its way
+    // down, the car's own state is what tells). Amps first so the car does not start at whatever it held before. The pause
+    // is let go only once the start is done. Under a stop nothing starts.
     private async Task SetpointAsync(int amps, WallConnectorVitals vitals, ITeslaLink link, CancellationToken cancellationToken)
     {
-        await CheckTheCarAsync(vitals, link, cancellationToken).ConfigureAwait(false);
+        var car = await CheckTheCarAsync(vitals, link, cancellationToken).ConfigureAwait(false);
 
         var limit = Math.Min(amps, _options.MaxCurrentAmps);
         await link.SetChargingAmpsAsync(limit, cancellationToken).ConfigureAwait(false);
         _setpoint = limit;
 
-        if (Paused && _allowed != false)
+        if ((Paused || car.Charging == TeslaChargingState.Stopped) && _allowed != false)
         {
             await StartChargingAsync(link, cancellationToken).ConfigureAwait(false);
         }
@@ -219,7 +221,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
 
     // Is the Tesla the car on the Wall Connector? Asleep, it is woken once. Only a definite "cable out" latches: an
     // unknown state, a car that stays asleep or a link that fails says nothing about which car is plugged in.
-    private async Task CheckTheCarAsync(WallConnectorVitals vitals, ITeslaLink link, CancellationToken cancellationToken)
+    private async Task<TeslaChargeState> CheckTheCarAsync(WallConnectorVitals vitals, ITeslaLink link, CancellationToken cancellationToken)
     {
         if (WrongCarLatched)
         {
@@ -252,6 +254,8 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             LatchWrongCar();
             throw new InvalidOperationException(WrongCarMessage);
         }
+
+        return car;
     }
 
     // A start from the plugin ends the grace of an earlier stop: flow after it is no longer the car ramping down.
