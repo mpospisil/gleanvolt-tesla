@@ -98,10 +98,12 @@
 
     private static string Yes(bool value) => value ? PageText.Yes : PageText.No;
 
-    // The address is saved before this runs, and the client reads it from the settings.
+    // The address is saved before this runs, and the client reads it from the settings. The client caps one read at 1.5 s;
+    // the page's own 15 s is the outer bound, as on the car link's Test.
     private async Task<string> CheckAsync(DeviceAddress address, byte? unitId)
     {
-        var vitals = await Client.GetVitalsAsync(CancellationToken.None);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var vitals = await Client.GetVitalsAsync(deadline.Token);
         return vitals.VehicleConnected ? PageText.AnswerVehicle : PageText.AnswerNoVehicle;
     }
 

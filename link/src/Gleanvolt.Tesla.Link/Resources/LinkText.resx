@@ -33,4 +33,5 @@
   <data name="CarAwake" xml:space="preserve"><value>The car is awake.</value></data>
   <data name="CarAwakeBattery" xml:space="preserve"><value>The car is awake, battery {0} %.</value></data>
   <data name="CarNotRead" xml:space="preserve"><value>The car could not be read: {0}</value></data>
+  <data name="TestTooSlow" xml:space="preserve"><value>No answer within 15 seconds.</value></data>
 </root>

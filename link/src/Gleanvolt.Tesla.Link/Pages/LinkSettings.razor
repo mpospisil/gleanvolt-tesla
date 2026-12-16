@@ -76,6 +76,9 @@
     private bool _busy;
     private List<string> _state = [];
 
+    // The whole Test, the check and the car's read together: an owner waits for the button, never HttpClient's 100 s.
+    private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(15);
+
     // What is in use now fills the fields, so a saved link is shown as it is.
     protected override void OnInitialized()
     {
@@ -182,11 +185,18 @@
 
             _message = null;
             var link = Links.Create();
+            using var deadline = new CancellationTokenSource(TestTimeout);
 
             TeslaLinkCheck check;
             try
             {
-                check = await link.CheckAsync(CancellationToken.None);
+                check = await link.CheckAsync(deadline.Token);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+            {
+                _isError = true;
+                _message = string.Format(CultureInfo.CurrentCulture, LinkText.TestUnreachable, LinkText.TestTooSlow);
+                return;
             }
             catch (TeslaLinkException ex) when (ex.Failure == TeslaLinkFailure.NotSetUp)
             {
@@ -203,8 +213,12 @@
 
             if (!check.Reachable)
             {
+                // The backends turn the deadline into their own "did not answer in time", which names the car; here it
+                // is the backend that did not answer.
                 _isError = true;
-                _message = string.IsNullOrWhiteSpace(check.Problem)
+                _message = deadline.IsCancellationRequested
+                    ? string.Format(CultureInfo.CurrentCulture, LinkText.TestUnreachable, LinkText.TestTooSlow)
+                    : string.IsNullOrWhiteSpace(check.Problem)
                     ? LinkText.TestUnreachableNoReason
                     : string.Format(CultureInfo.CurrentCulture, LinkText.TestUnreachable, check.Problem);
                 return;
@@ -218,10 +232,14 @@
             // The car itself, read without waking it.
             try
             {
-                var car = await link.ReadAsync(CancellationToken.None);
+                var car = await link.ReadAsync(deadline.Token);
                 _state.Add(car.Asleep ? LinkText.CarAsleep
                     : car.BatteryPercent is { } battery ? string.Format(CultureInfo.CurrentCulture, LinkText.CarAwakeBattery, battery.ToString("0", CultureInfo.CurrentCulture))
                     : LinkText.CarAwake);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+            {
+                _state.Add(string.Format(CultureInfo.CurrentCulture, LinkText.CarNotRead, LinkText.TestTooSlow));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
