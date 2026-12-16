@@ -54,6 +54,10 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
     // vehicle_connected in the newest vitals that were read; null before the first.
     private bool? _connected;
 
+    // When the plugin's own stop or pause was last accepted by the car: flow within the grace after it is the car
+    // still ramping down, not a car that started by itself.
+    private DateTimeOffset? _stopSentAt;
+
     public TeslaWallConnectorCharger(
         WallConnectorClient client, TeslaLinkFactory links, TeslaWallConnectorOptions options, TimeProvider time, ILogger<TeslaWallConnectorCharger> logger)
         : this(client, (links ?? throw new ArgumentNullException(nameof(links))).Create, options, time, logger)
@@ -138,6 +142,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         WrongCarLatched = false;
         LastCommand = null;
         LastVitals = null;
+        _stopSentAt = null;
         base.Reset();
     }
 
@@ -157,6 +162,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         if (VitalsMath.Flowing(vitals))
         {
             await link.StopChargingAsync(cancellationToken).ConfigureAwait(false);
+            _stopSentAt = _time.GetUtcNow();
         }
     }
 
@@ -178,13 +184,13 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         Paused = false;
     }
 
-    // A start. Under a pause nothing is sent: the setpoint is 0 A until Gleanvolt raises it.
+    // A start. Under a pause nothing is sent, so the car is not read or woken either: the setpoint is 0 A until
+    // Gleanvolt raises it, and that setpoint makes the wrong-car check.
     private async Task StartAsync(WallConnectorVitals vitals, ITeslaLink link, CancellationToken cancellationToken)
     {
-        await CheckTheCarAsync(vitals, link, cancellationToken).ConfigureAwait(false);
-
         if (!Paused)
         {
+            await CheckTheCarAsync(vitals, link, cancellationToken).ConfigureAwait(false);
             await link.StartChargingAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -291,12 +297,13 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             Paused = false;
             WrongCarLatched = false;
             _setpoint = null;
+            _stopSentAt = null;
             if (Stopped)
             {
                 _allowed = null;
             }
         }
-        else if (VitalsMath.Flowing(vitals) && (Paused || Stopped))
+        else if (VitalsMath.Flowing(vitals) && (Paused || Stopped) && !WithinStopGrace())
         {
             // The car started by itself: report it as it is, and let Gleanvolt decide again.
             _logger.LogInformation("The car draws {Amps} A against the plugin's {Held}: it is forgotten.", vitals.VehicleCurrentA, Paused ? "pause" : "stop");
@@ -313,6 +320,8 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         Healthy();
         return vitals;
     }
+
+    private bool WithinStopGrace() => _stopSentAt is { } sent && _time.GetUtcNow() - sent < _options.StopGrace;
 
     private void Failed(WallConnectorException ex)
     {

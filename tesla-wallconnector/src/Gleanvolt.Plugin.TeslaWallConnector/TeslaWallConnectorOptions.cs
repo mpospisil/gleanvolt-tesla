@@ -34,6 +34,12 @@ public sealed class TeslaWallConnectorOptions(PluginSettings settings)
     /// <summary>How long a command may take with the car: Gleanvolt wants its answer within 10 s.</summary>
     public TimeSpan CommandBudget { get; init; } = TimeSpan.FromSeconds(9);
 
+    /// <summary>
+    /// After the plugin's own stop or pause reached the car, how long current still flowing is taken as the car ramping
+    /// down rather than starting by itself.
+    /// </summary>
+    public TimeSpan StopGrace { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>How long one read of the vitals may take: Gleanvolt wants a reading within 5 s.</summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(1.5);
 

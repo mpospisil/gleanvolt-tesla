@@ -167,8 +167,9 @@ public sealed class ChargerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_start_under_a_pause_sends_no_start()
+    public async Task A_start_under_a_pause_does_not_reach_the_car()
     {
+        _link.Asleep = true;
         var charger = Charger();
         var hub = await ConnectAsync(charger);
         await hub.SetCurrentAsync(0);
@@ -176,7 +177,9 @@ public sealed class ChargerTests : IAsyncLifetime
         var result = await hub.SetChargingAllowedAsync(true);
 
         Assert.True(result.Succeeded, result.Error);
-        Assert.Equal(["Read"], _link.Calls);
+        // Nothing will be sent, so the car is neither read nor woken.
+        Assert.Empty(_link.Calls);
+        Assert.True((await hub.ReadAsync()).ChargingAllowed);
         Assert.True(charger.Paused);
         Assert.False(charger.Stopped);
     }
@@ -361,6 +364,67 @@ public sealed class ChargerTests : IAsyncLifetime
         Assert.Equal(7, reading.CurrentAmps);
         Assert.False(charger.Stopped);
         Assert.Empty(_link.Calls);
+    }
+
+    private async Task<(TeslaWallConnectorCharger Charger, ChargerTestHub Hub, FakeTimeProvider Time)> PausedWhileFlowingAsync()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var charger = Charger(time);
+        var hub = await ConnectAsync(charger);
+        await hub.SetChargingAllowedAsync(true);
+        _unit.Charging(10);
+        Assert.True((await hub.SetCurrentAsync(0)).Succeeded);
+        _link.Calls.Clear();
+        return (charger, hub, time);
+    }
+
+    [Fact]
+    public async Task Flow_10_s_after_the_plugins_own_stop_keeps_the_pause()
+    {
+        var (charger, hub, time) = await PausedWhileFlowingAsync();
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        var reading = await hub.ReadAsync();
+
+        Assert.True(charger.Paused);
+        Assert.Equal(ChargerState.Charging, reading.Status);
+        Assert.Equal(3 * 230 * 10, reading.PowerWatts, precision: 6);
+        Assert.Equal(0, reading.CurrentAmps);
+        Assert.Empty(_link.Calls);
+    }
+
+    [Fact]
+    public async Task Flow_40_s_after_the_plugins_own_stop_clears_the_pause()
+    {
+        var (charger, hub, time) = await PausedWhileFlowingAsync();
+
+        time.Advance(TimeSpan.FromSeconds(40));
+        var reading = await hub.ReadAsync();
+
+        Assert.False(charger.Paused);
+        Assert.Equal(ChargerState.Charging, reading.Status);
+        Assert.Equal(10, reading.CurrentAmps);
+        Assert.Empty(_link.Calls);
+    }
+
+    [Fact]
+    public async Task Flow_10_s_after_the_plugins_own_stop_keeps_the_stop()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var charger = Charger(time);
+        var hub = await ConnectAsync(charger);
+        _unit.Charging(10);
+        Assert.True((await hub.SetChargingAllowedAsync(false)).Succeeded);
+        Assert.Equal(["StopCharging"], _link.Calls);
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        var held = await hub.ReadAsync();
+        time.Advance(TimeSpan.FromSeconds(30));
+        var after = await hub.ReadAsync();
+
+        Assert.False(held.ChargingAllowed);
+        Assert.Null(after.ChargingAllowed);
+        Assert.False(charger.Stopped);
     }
 
     [Fact]
@@ -572,9 +636,10 @@ public sealed class ChargerTests : IAsyncLifetime
         var charger = Charger();
         var hub = await ConnectAsync(charger);
         await hub.SetChargingAllowedAsync(false);
+        await hub.SetCurrentAsync(8);
         await hub.SetCurrentAsync(0);
-        await hub.SetChargingAllowedAsync(true);
         Assert.True(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
 
         charger.Reset();
 
