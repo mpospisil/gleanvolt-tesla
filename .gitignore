@@ -10,3 +10,6 @@ artifacts/out/
 artifacts/packages/
 # A plugin's data directory when run from the source tree.
 data/
+# The ESP32 configuration's real secrets and ESPHome's build cache.
+esphome/secrets.yaml
+esphome/.esphome/

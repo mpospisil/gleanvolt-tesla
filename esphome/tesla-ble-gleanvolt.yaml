@@ -1,0 +1,60 @@
+# An ESP32 (classic, esp32dev / DevKitC V4) in the garage that carries Gleanvolt's link to a Tesla over Bluetooth.
+# yoziru/esphome-tesla-ble (AGPL-3.0) is pulled from GitHub at the pinned commit below; none of its code is copied here.
+# Gleanvolt talks to this device over Wi-Fi through ESPHome's web_server REST API. See README.md in this folder.
+
+substitutions:
+  # The component's commit. Gleanvolt's EspHomeEntities records the same SHA: change both together, and check the
+  # entity names below still match the component's at the new commit.
+  tesla_ble_ref: 9088f19b70cdc2174bfbc8e863e4aba7d00c0845
+  ble_mac_address: !secret tesla_ble_mac_address
+  tesla_vin: !secret tesla_vin
+
+esphome:
+  name: tesla-ble-gleanvolt
+  friendly_name: Tesla BLE
+  # web_server addresses entities by name in this release line; 2026.11.3 carries a critical security fix.
+  min_version: 2026.11.3
+
+packages:
+  # The component's generic ESP32 package: board esp32dev, logger, encrypted OTA, captive portal, the BLE client
+  # and the vehicle component, whose external_components entry uses ref: ${tesla_ble_ref}.
+  yoziru.esphome-tesla-ble:
+    url: https://github.com/yoziru/esphome-tesla-ble.git
+    ref: ${tesla_ble_ref}
+    files: [tesla-ble-esp32-generic.dashboard.yml]
+
+tesla_ble_vehicle:
+  # A charging-only key: start and stop, amps, limit, charge port. No unlocking, no driving.
+  role: CHARGING_MANAGER
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret wifi_hotspot_password
+
+web_server:
+  port: 80
+  # Firmware updates go through ESPHome's encrypted OTA only, not the web page.
+  ota: false
+  auth:
+    # Basic, stated so ESPHome 2027.1.0's change of default to digest does not lock Gleanvolt out.
+    type: basic
+    username: !secret web_username
+    password: !secret web_password
+
+# The entities Gleanvolt uses. The component creates and names them (the YAML cannot rename them); the names are
+# listed here so a test can check them against Gleanvolt's EspHomeEntities. REST paths are /<domain>/<name>.
+#   binary_sensor  name: Asleep
+#   sensor         name: Battery
+#   sensor         name: Range
+#   text_sensor    name: Charging
+#   number         name: Charging Amps
+#   number         name: Charging Limit
+#   switch         name: Charger
+#   button         name: Wake up
+#   text_sensor    name: Version

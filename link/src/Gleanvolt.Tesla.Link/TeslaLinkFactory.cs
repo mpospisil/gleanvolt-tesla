@@ -4,7 +4,7 @@ namespace Gleanvolt.Tesla.Link;
 
 /// <summary>
 /// Builds the link from the plugin's saved settings (<c>Backend</c>, <c>ProxyUrl</c>, <c>Vin</c>, <c>EspHomeUrl</c>,
-/// <c>EspHomeUser</c> and the password through the SDK's secret store). Read on every call, so a change on the page applies at once.
+/// <c>EspHomeUser</c> and the password through the SDK's secret store). Values are trimmed, except the password, which this class passes on as the SDK gives it (SDK 1.5.0's SavedSetting still trims it). Read on every call, so a change on the page applies at once.
 /// </summary>
 public sealed class TeslaLinkFactory(PluginSettings settings, IHttpClientFactory http, string section, TimeProvider time)
 {
@@ -29,7 +29,7 @@ public sealed class TeslaLinkFactory(PluginSettings settings, IHttpClientFactory
         Vin: Read("vin"),
         EspHomeUrl: ReadUri("espHomeUrl"),
         EspHomeUser: Read("espHomeUser"),
-        EspHomePassword: Read("espHomePassword"));
+        EspHomePassword: settings.Get("espHomePassword").Current is { Length: > 0 } password ? password : null);
 
     /// <summary>The link for the backend chosen now.</summary>
     public ITeslaLink Create()
