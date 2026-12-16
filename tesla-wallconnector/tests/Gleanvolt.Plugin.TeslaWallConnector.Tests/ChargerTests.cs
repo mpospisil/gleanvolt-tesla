@@ -46,6 +46,13 @@ public sealed class ChargerTests : IAsyncLifetime
 
     private Task<ChargerTestHub> ConnectAsync(TeslaWallConnectorCharger charger) => _harness.ConnectAsync(charger, Limits);
 
+    // The Tesla is the car drawing: the Wall Connector shows the flow and the car says it is charging.
+    private void TeslaCharges(double amps)
+    {
+        _unit.Charging(amps);
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Charging, (int)amps);
+    }
+
     private void StopsFlowing()
     {
         _unit.ContactorClosed = false;
@@ -67,7 +74,7 @@ public sealed class ChargerTests : IAsyncLifetime
         Assert.Equal(3 * 230 * 10, reading.PowerWatts, precision: 6);
         Assert.Equal(10, reading.CurrentAmps);
         Assert.Equal(16, reading.MaxCurrentAmps);
-        Assert.Null(reading.ChargingAllowed);
+        Assert.True(reading.ChargingAllowed);
         Assert.Equal("11", reading.Mode);
         Assert.Empty(_link.Calls);
     }
@@ -90,7 +97,7 @@ public sealed class ChargerTests : IAsyncLifetime
         var charger = Charger();
         var hub = await ConnectAsync(charger);
         Assert.True((await hub.SetChargingAllowedAsync(true)).Succeeded);
-        _unit.Charging(10);
+        TeslaCharges(10);
         _link.Calls.Clear();
 
         var result = await hub.SetCurrentAsync(0);
@@ -98,7 +105,8 @@ public sealed class ChargerTests : IAsyncLifetime
         var reading = await hub.ReadAsync();
 
         Assert.True(result.Succeeded, result.Error);
-        Assert.Equal(["StopCharging"], _link.Calls);
+        // Read without a wake: the stop goes only to a Tesla that is itself charging.
+        Assert.Equal(["Read", "StopCharging"], _link.Calls);
         Assert.True(charger.Paused);
         Assert.Equal(ChargerState.SuspendedEvse, reading.Status);
         Assert.Equal(0, reading.CurrentAmps);
@@ -363,6 +371,7 @@ public sealed class ChargerTests : IAsyncLifetime
         Assert.Equal(ChargerState.Charging, reading.Status);
         Assert.Equal(7, reading.CurrentAmps);
         Assert.False(charger.Stopped);
+        Assert.True(reading.ChargingAllowed);
         Assert.Empty(_link.Calls);
     }
 
@@ -372,7 +381,7 @@ public sealed class ChargerTests : IAsyncLifetime
         var charger = Charger(time);
         var hub = await ConnectAsync(charger);
         await hub.SetChargingAllowedAsync(true);
-        _unit.Charging(10);
+        TeslaCharges(10);
         Assert.True((await hub.SetCurrentAsync(0)).Succeeded);
         _link.Calls.Clear();
         return (charger, hub, time);
@@ -413,9 +422,9 @@ public sealed class ChargerTests : IAsyncLifetime
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var charger = Charger(time);
         var hub = await ConnectAsync(charger);
-        _unit.Charging(10);
+        TeslaCharges(10);
         Assert.True((await hub.SetChargingAllowedAsync(false)).Succeeded);
-        Assert.Equal(["StopCharging"], _link.Calls);
+        Assert.Equal(["Read", "StopCharging"], _link.Calls);
 
         time.Advance(TimeSpan.FromSeconds(10));
         var held = await hub.ReadAsync();
@@ -423,7 +432,8 @@ public sealed class ChargerTests : IAsyncLifetime
         var after = await hub.ReadAsync();
 
         Assert.False(held.ChargingAllowed);
-        Assert.Null(after.ChargingAllowed);
+        // Forgotten after the grace: allowed again, never null, so Gleanvolt keeps steering.
+        Assert.True(after.ChargingAllowed);
         Assert.False(charger.Stopped);
     }
 
@@ -442,6 +452,23 @@ public sealed class ChargerTests : IAsyncLifetime
 
         Assert.False(charger.Stopped);
         Assert.Equal(ChargerState.Preparing, reading.Status);
+        Assert.True(reading.ChargingAllowed);
+        Assert.Equal(0, reading.CurrentAmps);
+    }
+
+    [Fact]
+    public async Task After_an_unplug_the_setpoint_and_allowed_are_still_reported()
+    {
+        var hub = await ConnectAsync(Charger());
+        await hub.SetCurrentAsync(8);
+        await hub.SetChargingAllowedAsync(false);
+
+        _unit.VehicleConnected = false;
+        var reading = await hub.ReadAsync();
+
+        Assert.Equal(ChargerState.Available, reading.Status);
+        Assert.Equal(0, reading.CurrentAmps);
+        Assert.True(reading.ChargingAllowed);
     }
 
     [Fact]
@@ -496,8 +523,10 @@ public sealed class ChargerTests : IAsyncLifetime
         var hub = await ConnectAsync(after);
         var reading = await hub.ReadAsync();
 
+        // Never null while the Wall Connector reads (Gleanvolt makes no decision on null); never SuspendedEv either.
         Assert.Equal(ChargerState.Preparing, reading.Status);
-        Assert.Null(reading.ChargingAllowed);
+        Assert.True(reading.ChargingAllowed);
+        Assert.Equal(0, reading.CurrentAmps);
         Assert.False(after.Paused);
     }
 
@@ -507,7 +536,7 @@ public sealed class ChargerTests : IAsyncLifetime
         var charger = Charger();
         var hub = await ConnectAsync(charger);
         await hub.SetChargingAllowedAsync(true);
-        _unit.Charging(10);
+        TeslaCharges(10);
         _link.Calls.Clear();
 
         var result = await hub.SetCurrentAsync(3);
@@ -515,7 +544,7 @@ public sealed class ChargerTests : IAsyncLifetime
         var reading = await hub.ReadAsync();
 
         Assert.True(result.Succeeded, result.Error);
-        Assert.Equal(["StopCharging"], _link.Calls);
+        Assert.Equal(["Read", "StopCharging"], _link.Calls);
         Assert.True(charger.Paused);
         Assert.Equal(ChargerState.SuspendedEvse, reading.Status);
         Assert.Equal(0, reading.CurrentAmps);
@@ -648,5 +677,149 @@ public sealed class ChargerTests : IAsyncLifetime
         Assert.False(charger.Stopped);
         Assert.Null(charger.LastCommand);
         Assert.Null(charger.LastReading);
+    }
+
+    // ---- A stop or pause reaches the Tesla only when the Tesla itself is the car charging ----
+
+    private async Task<(TeslaWallConnectorCharger Charger, ChargerTestHub Hub)> FlowingAsync()
+    {
+        var charger = Charger();
+        var hub = await ConnectAsync(charger);
+        _unit.Charging(10);
+        return (charger, hub);
+    }
+
+    [Fact]
+    public async Task A_pause_under_the_wrong_car_latch_sends_nothing()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Disconnected);
+        var (charger, hub) = await FlowingAsync();
+        await hub.SetCurrentAsync(8);
+        Assert.True(charger.WrongCarLatched);
+        _link.Calls.Clear();
+
+        var pause = await hub.SetCurrentAsync(0);
+        var paused = charger.Paused;
+        var stop = await hub.SetChargingAllowedAsync(false);
+
+        Assert.True(pause.Succeeded, pause.Error);
+        Assert.True(stop.Succeeded, stop.Error);
+        Assert.Empty(_link.Calls);
+        // Each is remembered; the stop's own vitals then see the visitor still drawing, which forgets the pause.
+        Assert.True(paused);
+        Assert.True(charger.Stopped);
+    }
+
+    [Fact]
+    public async Task A_pause_with_an_asleep_Tesla_while_current_flows_latches_wrong_car_and_sends_nothing()
+    {
+        _link.Asleep = true;
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetCurrentAsync(0);
+
+        Assert.True(result.Succeeded, result.Error);
+        // Never woken: a sleeping Tesla cannot be the car drawing.
+        Assert.Equal(["Read"], _link.Calls);
+        Assert.True(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
+    }
+
+    [Fact]
+    public async Task A_stop_with_the_Teslas_cable_out_while_current_flows_latches_wrong_car_and_sends_nothing()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Disconnected);
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetChargingAllowedAsync(false);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read"], _link.Calls);
+        Assert.True(charger.WrongCarLatched);
+        Assert.True(charger.Stopped);
+    }
+
+    [Theory]
+    [InlineData(TeslaChargingState.Stopped)]
+    [InlineData(TeslaChargingState.Complete)]
+    public async Task A_pause_with_the_Tesla_plugged_in_but_not_charging_sends_nothing(TeslaChargingState state)
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, state);
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetCurrentAsync(0);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read"], _link.Calls);
+        Assert.False(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
+    }
+
+    [Fact]
+    public async Task A_stop_with_the_Tesla_starting_stops_it()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Starting);
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetChargingAllowedAsync(false);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read", "StopCharging"], _link.Calls);
+        Assert.True(charger.Stopped);
+    }
+
+    [Fact]
+    public async Task A_pause_when_the_Teslas_charging_state_is_unknown_fails_and_sends_nothing()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Unknown);
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetCurrentAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("The car's charging state is unknown.", result.Error);
+        Assert.Equal(["Read"], _link.Calls);
+        Assert.False(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
+    }
+
+    [Fact]
+    public async Task A_pause_when_the_link_fails_fails_with_its_reason_and_sends_nothing()
+    {
+        _link.Fail("Read", TeslaLinkFailure.Unreachable);
+        var (charger, hub) = await FlowingAsync();
+
+        var result = await hub.SetCurrentAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("Read failed: Unreachable.", result.Error);
+        Assert.Equal(["Read"], _link.Calls);
+        Assert.False(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
+    }
+
+    [Fact]
+    public async Task A_start_ends_the_grace_so_a_later_self_start_is_reported()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var charger = Charger(time);
+        var hub = await ConnectAsync(charger);
+        await hub.SetChargingAllowedAsync(true);
+        TeslaCharges(10);
+        Assert.True((await hub.SetCurrentAsync(0)).Succeeded);   // our stop: the grace starts
+        StopsFlowing();
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Stopped);
+        Assert.True((await hub.SetCurrentAsync(8)).Succeeded);   // resume: amps and a start
+        Assert.True((await hub.SetCurrentAsync(0)).Succeeded);   // nothing flowing yet: nothing sent, no new grace
+        Assert.Contains("StartCharging", _link.Calls);
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        TeslaCharges(9);
+        var reading = await hub.ReadAsync();
+
+        // Within 30 s of the first stop, but a start came after it: this flow is the car's own.
+        Assert.False(charger.Paused);
+        Assert.Equal(ChargerState.Charging, reading.Status);
+        Assert.Equal(9, reading.CurrentAmps);
     }
 }

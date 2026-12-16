@@ -45,7 +45,8 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
     private readonly ILogger<TeslaWallConnectorCharger> _logger;
 
     // What Gleanvolt asked for that neither the Wall Connector nor the car holds for the plugin. Null: not said since the
-    // plugin started, or forgotten when the car started by itself.
+    // plugin started; reported as allowed, but not enough to call an idle car finished (SuspendedEv). A forgotten stop
+    // becomes true.
     private bool? _allowed;
 
     // The setpoint the plugin sent in this plug-in session; null when it sent none.
@@ -111,10 +112,9 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             _time.GetUtcNow(),
             status,
             VitalsMath.PowerWatts(vitals),
-            CurrentAmps: Paused ? 0
-                : flowing && _setpoint is null ? (int)Math.Clamp(Math.Round(vitals.VehicleCurrentA, MidpointRounding.AwayFromZero), 0, ChargerReadingRules.MaxCurrentAmps)
-                : _setpoint,
-            ChargingAllowed: _allowed,
+            // Never null while the Wall Connector reads: Gleanvolt takes null as "could not be read" and decides nothing.
+            CurrentAmps: Paused ? 0 : _setpoint ?? MeasuredAmps(vitals),
+            ChargingAllowed: _allowed ?? true,
             MaxCurrentAmps: _options.MaxCurrentAmps,
             Mode: vitals.EvseState?.ToString(CultureInfo.InvariantCulture));
 
@@ -146,8 +146,9 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         base.Reset();
     }
 
-    // A pause or a stop. Remembered first; the car is reached only when current flows, so an absent or sleeping car
-    // needs nothing.
+    // A pause or a stop. Always remembered first. It reaches the Tesla only when the Tesla itself is the car drawing:
+    // nothing flows, or another car is on the Wall Connector, and nothing is sent. The car is read, never woken: a
+    // sleeping Tesla cannot be the car drawing.
     private async Task HoldAsync(WallConnectorVitals vitals, ITeslaLink link, bool pause, CancellationToken cancellationToken)
     {
         if (pause)
@@ -159,10 +160,29 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             _allowed = false;
         }
 
-        if (VitalsMath.Flowing(vitals))
+        if (WrongCarLatched || !VitalsMath.Flowing(vitals))
         {
-            await link.StopChargingAsync(cancellationToken).ConfigureAwait(false);
-            _stopSentAt = _time.GetUtcNow();
+            return;
+        }
+
+        var car = await link.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (car.Asleep || car.Charging == TeslaChargingState.Disconnected)
+        {
+            LatchWrongCar();
+            return;
+        }
+
+        switch (car.Charging)
+        {
+            case TeslaChargingState.Charging or TeslaChargingState.Starting:
+                await link.StopChargingAsync(cancellationToken).ConfigureAwait(false);
+                _stopSentAt = _time.GetUtcNow();
+                break;
+            case TeslaChargingState.Unknown:
+                throw new InvalidOperationException(UnknownStateMessage);
+            default:
+                // Plugged in but not charging: the Tesla is not what draws, and has nothing to stop.
+                break;
         }
     }
 
@@ -176,9 +196,9 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         await link.SetChargingAmpsAsync(limit, cancellationToken).ConfigureAwait(false);
         _setpoint = limit;
 
-        if (Paused && _allowed == true)
+        if (Paused && _allowed != false)
         {
-            await link.StartChargingAsync(cancellationToken).ConfigureAwait(false);
+            await StartChargingAsync(link, cancellationToken).ConfigureAwait(false);
         }
 
         Paused = false;
@@ -191,7 +211,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         if (!Paused)
         {
             await CheckTheCarAsync(vitals, link, cancellationToken).ConfigureAwait(false);
-            await link.StartChargingAsync(cancellationToken).ConfigureAwait(false);
+            await StartChargingAsync(link, cancellationToken).ConfigureAwait(false);
         }
 
         _allowed = true;
@@ -229,11 +249,26 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
 
         if (!car.CableIn)
         {
-            WrongCarLatched = true;
-            _logger.LogWarning("The Wall Connector has a vehicle but the Tesla's cable is out: another car is plugged in. Starts are refused until it is unplugged.");
+            LatchWrongCar();
             throw new InvalidOperationException(WrongCarMessage);
         }
     }
+
+    // A start from the plugin ends the grace of an earlier stop: flow after it is no longer the car ramping down.
+    private async Task StartChargingAsync(ITeslaLink link, CancellationToken cancellationToken)
+    {
+        _stopSentAt = null;
+        await link.StartChargingAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private void LatchWrongCar()
+    {
+        WrongCarLatched = true;
+        _logger.LogWarning("The Wall Connector has a vehicle but the Tesla is not the car on it: another car is plugged in. Nothing is sent to the Tesla until it is unplugged.");
+    }
+
+    private static int MeasuredAmps(WallConnectorVitals vitals) =>
+        (int)Math.Clamp(Math.Round(vitals.VehicleCurrentA, MidpointRounding.AwayFromZero), 0, ChargerReadingRules.MaxCurrentAmps);
 
     // Every command: fresh vitals, then the command, all within the budget. A failure surfaces as its message, which
     // is what Gleanvolt logs.
@@ -300,7 +335,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             _stopSentAt = null;
             if (Stopped)
             {
-                _allowed = null;
+                _allowed = true;
             }
         }
         else if (VitalsMath.Flowing(vitals) && (Paused || Stopped) && !WithinStopGrace())
@@ -311,7 +346,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             _setpoint = null;
             if (Stopped)
             {
-                _allowed = null;
+                _allowed = true;
             }
         }
 
