@@ -1,0 +1,4 @@
+[
+  { "name": "tesla-wallconnector", "project": "TeslaWallConnector", "section": "TeslaWallConnector", "port": 8112, "kind": "charger", "winget": false },
+  { "name": "tesla", "project": "Tesla", "section": "Tesla", "port": 8113, "kind": "car", "winget": false }
+]

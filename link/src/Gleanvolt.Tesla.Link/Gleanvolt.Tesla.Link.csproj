@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    The car link both Tesla plugins share: how Gleanvolt reaches the car over Bluetooth, through TeslaBleHttpProxy or an
+    ESP32 running ESPHome. A Razor library from the start: the settings component they share lives here too.
+  -->
+  <PropertyGroup>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Gleanvolt.Plugins.Hosting" Version="$(GleanvoltSdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gleanvolt.Tesla.Link.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/link/">
+    <Project Path="link/src/Gleanvolt.Tesla.Link/Gleanvolt.Tesla.Link.csproj" />
+    <Project Path="link/tests/Gleanvolt.Tesla.Link.Tests/Gleanvolt.Tesla.Link.Tests.csproj" />
+  </Folder>
+</Solution>

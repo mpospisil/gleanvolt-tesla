@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+    <Authors>Martin Pospisil</Authors>
+    <Copyright>Copyright (c) 2026 Martin Pospisil</Copyright>
+
+    <!--
+      The Gleanvolt SDK every plugin is built on, from nuget.org (1.5.0). To build against an
+      unreleased SDK, pack it from Gleanvolt's source into artifacts/feed (README.md, "Building").
+    -->
+    <GleanvoltSdkVersion>1.5.0</GleanvoltSdkVersion>
+
+    <!-- A plugin's own version: 0.0.0-dev in a plain build; the release workflow passes the tag's. -->
+    <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
+  </PropertyGroup>
+</Project>
