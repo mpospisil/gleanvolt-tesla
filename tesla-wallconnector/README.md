@@ -39,15 +39,22 @@ Run it with Docker on a machine with Bluetooth that is within reach of the car (
 
 ```yaml
 services:
-  tesla-ble-http-proxy:
+  tesla-ble-proxy:
     image: wimaha/tesla-ble-http-proxy:2.5.0
-    container_name: tesla-ble-http-proxy
+    container_name: tesla-ble-proxy
     restart: unless-stopped
+    # How the container reaches the machine's Bluetooth adapter.
     privileged: true
     network_mode: host
+    environment:
+      # The proxy has no login of its own: anyone who can reach it can charge or stop the car. Loopback only, for the
+      # plugins on this machine. To pair from another machine, open it for that while (":8080" listens on every
+      # address), and set it back after.
+      - httpListenAddress=127.0.0.1:8080
     volumes:
-      - tesla-ble-keys:/key
       - /var/run/dbus:/var/run/dbus
+      # The key pair the proxy makes for itself: keep it, or you pair again.
+      - tesla-ble-keys:/key
 
 volumes:
   tesla-ble-keys:
