@@ -84,12 +84,24 @@ public class EspHomeLinkTests
     [InlineData("Calibrating", TeslaChargingState.Starting)]
     [InlineData("Complete", TeslaChargingState.Complete)]
     [InlineData("Unknown", TeslaChargingState.Unknown)]
-    [InlineData("", TeslaChargingState.Unknown)]
     public async Task Read_maps_the_charging_text(string text, TeslaChargingState expected)
     {
         var state = await Link(AwakeCar(text)).ReadAsync(CancellationToken.None);
 
         Assert.Equal(expected, state.Charging);
+    }
+
+    [Fact]
+    public async Task No_data_from_the_car_yet_is_Unreachable_and_nothing_else_is_read()
+    {
+        // ESPHome sends a text sensor with no state yet as an empty value; the binary sensor then reads OFF regardless.
+        var esp = AwakeCar(charging: "");
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(esp).ReadAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Unreachable, error.Failure);
+        Assert.Equal("The ESP32 has not heard from the car yet.", error.Message);
+        Assert.Equal(["GET /binary_sensor/Asleep", "GET /text_sensor/Charging"], esp.Requests);
     }
 
     [Fact]

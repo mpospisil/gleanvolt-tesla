@@ -32,6 +32,8 @@ cannot unlock or drive the car. It takes one of the car's three phone-key slots.
 On the Tesla plugin's page, choose the ESP32 backend and enter `http://<the ESP32's address>`, the web user and the
 web password. The page's check reads the ESP32's ESPHome version.
 
+The web password must not start or end with a space: Gleanvolt trims the settings it saves.
+
 The web password travels as HTTP Basic authentication: readable by anyone on your network who can watch its traffic.
 Keep the ESP32 on a network you trust.
 

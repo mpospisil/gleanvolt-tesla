@@ -23,9 +23,16 @@ internal sealed class EspHomeLink(HttpClient http, TeslaLinkOptions options, Tim
             return new TeslaChargeState(Asleep: true);
         }
 
+        // Off is also what the ESP32 shows before it has heard from the car. The charging text tells the two apart: the
+        // component always publishes a word, and ESPHome sends a text sensor without a state as an empty value.
+        var charging = await ReadTextAsync("text_sensor", EspHomeEntities.ChargingState, ct);
+        if (charging.Length == 0)
+        {
+            throw new TeslaLinkException(TeslaLinkFailure.Unreachable, "The ESP32 has not heard from the car yet.");
+        }
+
         var battery = await ReadNumberAsync("sensor", EspHomeEntities.Battery, ct);
         var limit = await ReadNumberAsync("number", EspHomeEntities.ChargingLimit, ct);
-        var charging = await ReadTextAsync("text_sensor", EspHomeEntities.ChargingState, ct);
         var amps = await ReadNumberAsync("number", EspHomeEntities.ChargingAmps, ct);
         var miles = await ReadNumberAsync("sensor", EspHomeEntities.Range, ct);
 
