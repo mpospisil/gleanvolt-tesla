@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Gleanvolt.Providers.Contracts;
 using Gleanvolt.Providers.Contracts.Vehicle;
 using Gleanvolt.Cars;
@@ -129,5 +130,82 @@ public sealed class TeslaCarTests
         _time.Advance(TimeSpan.FromMinutes(2));
         await car.ReadAsync(null, CancellationToken.None);
         Assert.Equal(85, car.ChargeLimitPercent);
+    }
+
+    [Fact]
+    public async Task An_asleep_read_after_an_unreachable_one_is_healthy()
+    {
+        var car = Car();
+        _link.Fail("Read", TeslaLinkFailure.Unreachable);
+        await car.ReadAsync(null, CancellationToken.None);
+        Assert.False(car.Status?.Healthy);
+        _link.Heal("Read");
+        _link.Asleep = true;
+        _time.Advance(TimeSpan.FromMinutes(2));
+
+        await car.ReadAsync(null, CancellationToken.None);
+
+        Assert.True(car.Status?.Healthy);
+    }
+
+    [Fact]
+    public async Task An_asleep_read_after_not_set_up_is_healthy_and_needs_no_owner()
+    {
+        var car = Car();
+        _link.Fail("Read", TeslaLinkFailure.NotSetUp);
+        await car.ReadAsync(null, CancellationToken.None);
+        Assert.True(car.Status?.NeedsOwner);
+        _link.Heal("Read");
+        _link.Asleep = true;
+        _time.Advance(TimeSpan.FromMinutes(2));
+
+        await car.ReadAsync(null, CancellationToken.None);
+
+        Assert.True(car.Status?.Healthy);
+        Assert.False(car.Status?.NeedsOwner);
+    }
+
+    [Fact]
+    public async Task A_first_read_that_is_asleep_is_healthy()
+    {
+        _link.Asleep = true;
+        var car = Car();
+
+        var reading = await car.ReadAsync(null, CancellationToken.None);
+
+        Assert.Null(reading);
+        Assert.True(car.Status?.Healthy);
+    }
+
+    [Fact]
+    public async Task An_awake_read_with_no_values_keeps_the_last_reading_is_healthy_and_updates_the_limit()
+    {
+        var car = Car();
+        var first = await car.ReadAsync(null, CancellationToken.None);
+        _link.Fail("Read", TeslaLinkFailure.Unreachable);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        await car.ReadAsync(null, CancellationToken.None);
+        _link.Heal("Read");
+        _link.State = new TeslaChargeState(false, null, 90, TeslaChargingState.Unknown);
+        _time.Advance(TimeSpan.FromMinutes(2));
+
+        var second = await car.ReadAsync(null, CancellationToken.None);
+
+        Assert.Same(first, second);
+        Assert.True(car.Status?.Healthy);
+        Assert.Equal(90, car.ChargeLimitPercent); // the car did say it
+    }
+
+    [Fact]
+    public void The_poll_defaults_are_one_and_ten_minutes_and_the_section_overrides_them()
+    {
+        var none = TeslaCar.PollOptions(new ConfigurationBuilder().Build(), "Tesla");
+        Assert.Equal(TimeSpan.FromMinutes(1), none.PollInterval);
+        Assert.Equal(TimeSpan.FromMinutes(10), none.IdlePollInterval);
+
+        var set = TeslaCar.PollOptions(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Tesla:PollInterval"] = "00:02:30" }).Build(), "Tesla");
+        Assert.Equal(TimeSpan.FromSeconds(150), set.PollInterval);
+        Assert.Equal(TimeSpan.FromMinutes(10), set.IdlePollInterval);
     }
 }

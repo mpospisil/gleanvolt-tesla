@@ -12,7 +12,7 @@
   <data name="JustNow" xml:space="preserve"><value>just now</value></data>
   <data name="MinutesAgo" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>{0} h ago</value></data>
-  <data name="DaysAgo" xml:space="preserve"><value>{0} days ago</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>{0} d ago</value></data>
   <data name="Sleeping" xml:space="preserve"><value>Gleanvolt never wakes the Tesla. While it sleeps, these are the last values it gave, with their age.</value></data>
   <data name="NoReading" xml:space="preserve"><value>The Tesla has not answered yet. Set up the car link below; a sleeping car is not asked to wake.</value></data>
   <data name="NotSetUp" xml:space="preserve"><value>No car link is set up yet: choose how Gleanvolt reaches the Tesla on the plugin's page.</value></data>

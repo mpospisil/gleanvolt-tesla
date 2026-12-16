@@ -18,6 +18,16 @@ public sealed class TeslaCar : PluginCar
     private readonly ILogger<TeslaCar> _logger;
     private int _chargeLimit = -1;
 
+    /// <summary>The layer's poll options with a Tesla's defaults (1 and 10 minutes), overridden from <paramref name="section"/>.</summary>
+    public static CarPollOptions PollOptions(IConfiguration configuration, string section)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var poll = new CarPollOptions { PollInterval = TimeSpan.FromMinutes(1), IdlePollInterval = TimeSpan.FromMinutes(10) };
+        configuration.GetSection(section).Bind(poll);
+        poll.Validate(section);
+        return poll;
+    }
+
     /// <summary>With the link made by <paramref name="links"/>, once per read.</summary>
     public TeslaCar(CarPollOptions options, TimeProvider time, TeslaLinkFactory links, ILogger<TeslaCar> logger)
         : this(options, time, (links ?? throw new ArgumentNullException(nameof(links))).Create, logger)
@@ -47,6 +57,7 @@ public sealed class TeslaCar : PluginCar
         // Asleep: nothing new, and the car stays asleep. The last reading and its age are what Gleanvolt shows.
         if (state.Asleep)
         {
+            Healthy();
             return null;
         }
 
@@ -70,9 +81,14 @@ public sealed class TeslaCar : PluginCar
             });
 
         // A reading with none of the four says nothing: the layer keeps the last one.
-        return reading.SocPercent is null && reading.RangeMetres is null && reading.ChargeState is CarChargeState.Unknown && reading.PlugState is CarPlugState.Unknown
-            ? null
-            : reading;
+        if (reading.SocPercent is null && reading.RangeMetres is null && reading.ChargeState is CarChargeState.Unknown && reading.PlugState is CarPlugState.Unknown)
+        {
+            // The link answered: it is working, whatever the car had to say. The charge limit above is kept.
+            Healthy();
+            return null;
+        }
+
+        return reading;
     }
 
     protected override void OnFetchFailed(Exception exception)

@@ -12,10 +12,7 @@ var builder = CarPluginHost.CreateBuilder<TeslaCar>(args, plugin);
 
 // A Tesla is read more often than the layer's defaults (1 and 10 minutes); the section overrides them. Registered after
 // the host's own, so this one is the one the poller and the car get.
-var poll = new CarPollOptions { PollInterval = TimeSpan.FromMinutes(1), IdlePollInterval = TimeSpan.FromMinutes(10) };
-builder.Configuration.GetSection(Section).Bind(poll);
-poll.Validate(Section);
-builder.Services.AddSingleton(poll);
+builder.Services.AddSingleton(TeslaCar.PollOptions(builder.Configuration, Section));
 
 builder.Services.AddSingleton(provider => new TeslaLinkFactory(
     provider.GetRequiredService<PluginSettings>(),

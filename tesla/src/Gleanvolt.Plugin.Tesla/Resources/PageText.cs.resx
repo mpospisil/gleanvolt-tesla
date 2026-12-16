@@ -12,7 +12,7 @@
   <data name="JustNow" xml:space="preserve"><value>právě teď</value></data>
   <data name="MinutesAgo" xml:space="preserve"><value>před {0} min</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>před {0} h</value></data>
-  <data name="DaysAgo" xml:space="preserve"><value>před {0} dny</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>před {0} d</value></data>
   <data name="Sleeping" xml:space="preserve"><value>Gleanvolt Teslu nikdy nebudí. Dokud spí, jsou tu poslední hodnoty, které poskytla, s jejich stářím.</value></data>
   <data name="NoReading" xml:space="preserve"><value>Tesla zatím neodpověděla. Níže nastavte spojení s autem; spící auto se neprobouzí.</value></data>
   <data name="NotSetUp" xml:space="preserve"><value>Spojení s autem ještě není nastavené: na stránce pluginu vyberte, jak se Gleanvolt k Tesle připojí.</value></data>
