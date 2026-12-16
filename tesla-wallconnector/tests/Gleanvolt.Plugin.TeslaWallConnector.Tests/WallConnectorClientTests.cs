@@ -139,6 +139,45 @@ public sealed class WallConnectorClientTests : IAsyncLifetime
         Assert.Equal(WallConnectorFailure.Unreachable, error.Failure);
     }
 
+    [Fact]
+    public async Task A_body_that_never_ends_is_Unreachable_within_the_timeout()
+    {
+        var client = new WallConnectorClient(
+            (_harness = new PluginHarness(Plugin, new Dictionary<string, string?> { ["TeslaWallConnector:Host"] = "192.168.1.60" }))
+                .FakeClients(new StallingBodyHandler()),
+            _harness.Settings,
+            TimeSpan.FromMilliseconds(200));
+
+        var read = client.GetVitalsAsync(CancellationToken.None);
+        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(10)));
+
+        Assert.Same(read, finished);
+        var error = await Assert.ThrowsAsync<WallConnectorException>(() => read);
+        Assert.Equal(WallConnectorFailure.Unreachable, error.Failure);
+    }
+
+    /// <summary>Sends the headers at once, then a body that never ends.</summary>
+    private sealed class StallingBodyHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StallingContent() });
+
+        private sealed class StallingContent : HttpContent
+        {
+            protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+                SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+            protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context, CancellationToken cancellationToken) =>
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+
+            protected override bool TryComputeLength(out long length)
+            {
+                length = 0;
+                return false;
+            }
+        }
+    }
+
     private sealed class ThrowingHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

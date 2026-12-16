@@ -94,7 +94,9 @@ public sealed class WallConnectorClient
             string body;
             try
             {
-                body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                // Under the same cap as the request: GetAsync buffers the body today, but a change to how it is read
+                // must not leave the body uncapped.
+                body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
             }
             catch (HttpRequestException ex)
             {
