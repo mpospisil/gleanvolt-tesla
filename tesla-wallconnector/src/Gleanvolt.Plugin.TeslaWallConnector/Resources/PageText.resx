@@ -5,4 +5,32 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="NotAWallConnector" xml:space="preserve"><value>The device at the address does not answer as a Tesla Wall Connector: {0}</value></data>
+  <data name="Yes" xml:space="preserve"><value>yes</value></data>
+  <data name="No" xml:space="preserve"><value>no</value></data>
+  <data name="PortHint" xml:space="preserve"><value>The Wall Connector's web interface is on port 80.</value></data>
+  <data name="AnswerVehicle" xml:space="preserve"><value>a car is plugged in</value></data>
+  <data name="AnswerNoVehicle" xml:space="preserve"><value>no car is plugged in</value></data>
+  <data name="WallConnectorHeading" xml:space="preserve"><value>Wall Connector</value></data>
+  <data name="VehicleConnected" xml:space="preserve"><value>Car plugged in</value></data>
+  <data name="CurrentDrawn" xml:space="preserve"><value>Current drawn</value></data>
+  <data name="PerPhase" xml:space="preserve"><value>Per phase</value></data>
+  <data name="SessionEnergy" xml:space="preserve"><value>Energy this session</value></data>
+  <data name="NoReading" xml:space="preserve"><value>Not read yet</value></data>
+  <data name="HeldHeading" xml:space="preserve"><value>Held by Gleanvolt</value></data>
+  <data name="HeldPaused" xml:space="preserve"><value>paused (below 5 A)</value></data>
+  <data name="HeldStopped" xml:space="preserve"><value>stopped</value></data>
+  <data name="HeldNot" xml:space="preserve"><value>not held</value></data>
+  <data name="WrongCarWarning" xml:space="preserve"><value>Another car is on the Wall Connector, not the Tesla. Nothing is sent to the Tesla, and starts and current changes are refused, until the car is unplugged.</value></data>
+  <data name="LastCommandHeading" xml:space="preserve"><value>Last command (log)</value></data>
+  <data name="NoCommandYet" xml:space="preserve"><value>None yet.</value></data>
+  <data name="LimitsHeading" xml:space="preserve"><value>Maximum current and phases</value></data>
+  <data name="LimitsIntro" xml:space="preserve"><value>The Wall Connector does not report either, so they are yours to enter. Gleanvolt never asks for more than the maximum, and the car never gets less than 5 A.</value></data>
+  <data name="MaxCurrent" xml:space="preserve"><value>Maximum current (A)</value></data>
+  <data name="Phases" xml:space="preserve"><value>Phases</value></data>
+  <data name="OnePhase" xml:space="preserve"><value>1 phase</value></data>
+  <data name="ThreePhases" xml:space="preserve"><value>3 phases</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="LimitsSaved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="LimitsNotSaved" xml:space="preserve"><value>It could not be saved.</value></data>
+  <data name="MaxCurrentRange" xml:space="preserve"><value>The maximum current is a whole number from 6 to 80 A.</value></data>
 </root>

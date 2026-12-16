@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Spojení s autem</value></data>
+  <data name="Intro" xml:space="preserve"><value>Jak se Gleanvolt přes Bluetooth spojí s Teslou. Potřebuje malé zařízení poblíž auta: počítač s TeslaBleHttpProxy, nebo ESP32.</value></data>
+  <data name="BackendLabel" xml:space="preserve"><value>Bluetooth spojení přes</value></data>
+  <data name="BackendNone" xml:space="preserve"><value>Nenastaveno</value></data>
+  <data name="BackendProxy" xml:space="preserve"><value>TeslaBleHttpProxy (počítač s Bluetooth)</value></data>
+  <data name="BackendEspHome" xml:space="preserve"><value>ESP32 s ESPHome</value></data>
+  <data name="ProxyUrl" xml:space="preserve"><value>Adresa proxy</value></data>
+  <data name="ProxyUrlHint" xml:space="preserve"><value>Například http://127.0.0.1:8080</value></data>
+  <data name="Vin" xml:space="preserve"><value>VIN auta</value></data>
+  <data name="EspHomeUrl" xml:space="preserve"><value>Adresa ESP32</value></data>
+  <data name="EspHomeUrlHint" xml:space="preserve"><value>Například http://tesla-ble.local</value></data>
+  <data name="EspHomeUser" xml:space="preserve"><value>Uživatel webu</value></data>
+  <data name="EspHomePassword" xml:space="preserve"><value>Heslo webu</value></data>
+  <data name="PasswordSaved" xml:space="preserve"><value>Uloženo; psaním ho nahradíte</value></data>
+  <data name="Save" xml:space="preserve"><value>Uložit</value></data>
+  <data name="Test" xml:space="preserve"><value>Vyzkoušet spojení</value></data>
+  <data name="Testing" xml:space="preserve"><value>Zkouším…</value></data>
+  <data name="Saved" xml:space="preserve"><value>Uloženo.</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>Nepodařilo se uložit.</value></data>
+  <data name="NotAnAddress" xml:space="preserve"><value>To není adresa začínající http:// nebo https://.</value></data>
+  <data name="TestNotSetUp" xml:space="preserve"><value>Nenastaveno: nejdřív vyberte, jak se k autu dostat.</value></data>
+  <data name="TestUnreachable" xml:space="preserve"><value>Nedá se spojit: {0}</value></data>
+  <data name="TestUnreachableNoReason" xml:space="preserve"><value>Nedá se spojit.</value></data>
+  <data name="Reachable" xml:space="preserve"><value>Spojení funguje.</value></data>
+  <data name="ReachableVersion" xml:space="preserve"><value>Spojení funguje, verze {0}.</value></data>
+  <data name="CarAsleep" xml:space="preserve"><value>Auto spí.</value></data>
+  <data name="CarAwake" xml:space="preserve"><value>Auto je vzhůru.</value></data>
+  <data name="CarAwakeBattery" xml:space="preserve"><value>Auto je vzhůru, baterie {0} %.</value></data>
+  <data name="CarNotRead" xml:space="preserve"><value>Auto se nepodařilo přečíst: {0}</value></data>
+</root>

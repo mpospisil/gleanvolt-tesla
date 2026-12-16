@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Car link</value></data>
+  <data name="Intro" xml:space="preserve"><value>How Gleanvolt reaches the Tesla over Bluetooth. It takes a small device near the car: a computer running TeslaBleHttpProxy, or an ESP32.</value></data>
+  <data name="BackendLabel" xml:space="preserve"><value>Bluetooth link through</value></data>
+  <data name="BackendNone" xml:space="preserve"><value>Not set up</value></data>
+  <data name="BackendProxy" xml:space="preserve"><value>TeslaBleHttpProxy (a computer with Bluetooth)</value></data>
+  <data name="BackendEspHome" xml:space="preserve"><value>An ESP32 running ESPHome</value></data>
+  <data name="ProxyUrl" xml:space="preserve"><value>Proxy address</value></data>
+  <data name="ProxyUrlHint" xml:space="preserve"><value>For example http://127.0.0.1:8080</value></data>
+  <data name="Vin" xml:space="preserve"><value>The car's VIN</value></data>
+  <data name="EspHomeUrl" xml:space="preserve"><value>ESP32 address</value></data>
+  <data name="EspHomeUrlHint" xml:space="preserve"><value>For example http://tesla-ble.local</value></data>
+  <data name="EspHomeUser" xml:space="preserve"><value>Web user</value></data>
+  <data name="EspHomePassword" xml:space="preserve"><value>Web password</value></data>
+  <data name="PasswordSaved" xml:space="preserve"><value>Saved; type to replace it</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Test" xml:space="preserve"><value>Test the link</value></data>
+  <data name="Testing" xml:space="preserve"><value>Testing…</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>It could not be saved.</value></data>
+  <data name="NotAnAddress" xml:space="preserve"><value>That is not an address starting with http:// or https://.</value></data>
+  <data name="TestNotSetUp" xml:space="preserve"><value>Not set up: choose how to reach the car first.</value></data>
+  <data name="TestUnreachable" xml:space="preserve"><value>Cannot be reached: {0}</value></data>
+  <data name="TestUnreachableNoReason" xml:space="preserve"><value>Cannot be reached.</value></data>
+  <data name="Reachable" xml:space="preserve"><value>Reachable.</value></data>
+  <data name="ReachableVersion" xml:space="preserve"><value>Reachable, version {0}.</value></data>
+  <data name="CarAsleep" xml:space="preserve"><value>The car is asleep.</value></data>
+  <data name="CarAwake" xml:space="preserve"><value>The car is awake.</value></data>
+  <data name="CarAwakeBattery" xml:space="preserve"><value>The car is awake, battery {0} %.</value></data>
+  <data name="CarNotRead" xml:space="preserve"><value>The car could not be read: {0}</value></data>
+</root>

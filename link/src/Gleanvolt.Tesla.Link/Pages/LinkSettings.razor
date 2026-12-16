@@ -1,0 +1,236 @@
+@inject PluginSettings Settings
+@inject TeslaLinkFactory Links
+
+@*
+    The car link's settings, shared by both Tesla plugins: how Gleanvolt reaches the car over Bluetooth (a
+    TeslaBleHttpProxy, or an ESP32 running ESPHome), what that backend needs, and a Test button that asks the link
+    whether it answers, and the car whether it is awake. Reading the car never wakes it. Section names the plugin's
+    section and prefixes the element ids, so a page can hold the component once and tests find its parts.
+*@
+
+<section id="@Section-link">
+    <h2>@LinkText.Heading</h2>
+    <p class="muted">@LinkText.Intro</p>
+
+    <label for="@Section-backend">@LinkText.BackendLabel</label>
+    <select id="@Section-backend" @bind="Backend" @bind:after="SaveBackend">
+        <option value="">@LinkText.BackendNone</option>
+        <option value="proxy">@LinkText.BackendProxy</option>
+        <option value="esphome">@LinkText.BackendEspHome</option>
+    </select>
+
+    @if (Backend == "proxy")
+    {
+        <label for="@Section-proxy-url">@LinkText.ProxyUrl</label>
+        <input id="@Section-proxy-url" type="url" autocomplete="off" spellcheck="false" @bind="_proxyUrl" @bind:event="oninput" />
+        <p class="muted">@LinkText.ProxyUrlHint</p>
+
+        <label for="@Section-vin">@LinkText.Vin</label>
+        <input id="@Section-vin" autocomplete="off" spellcheck="false" maxlength="17" @bind="_vin" @bind:event="oninput" />
+    }
+    else if (Backend == "esphome")
+    {
+        <label for="@Section-esphome-url">@LinkText.EspHomeUrl</label>
+        <input id="@Section-esphome-url" type="url" autocomplete="off" spellcheck="false" @bind="_espHomeUrl" @bind:event="oninput" />
+        <p class="muted">@LinkText.EspHomeUrlHint</p>
+
+        <label for="@Section-esphome-user">@LinkText.EspHomeUser</label>
+        <input id="@Section-esphome-user" autocomplete="off" spellcheck="false" @bind="_espHomeUser" @bind:event="oninput" />
+
+        <label for="@Section-esphome-password">@LinkText.EspHomePassword</label>
+        <input id="@Section-esphome-password" type="password" autocomplete="new-password" @bind="_espHomePassword" @bind:event="oninput"
+               placeholder="@(Settings.Get("espHomePassword").Current is { Length: > 0 } ? LinkText.PasswordSaved : null)" />
+    }
+
+    <div class="actions">
+        @if (Backend != "")
+        {
+            <button type="button" id="@Section-save" disabled="@_busy" @onclick="SaveClicked">@LinkText.Save</button>
+        }
+        <button type="button" id="@Section-test" class="secondary" disabled="@_busy" @onclick="TestAsync">@(_busy ? LinkText.Testing : LinkText.Test)</button>
+    </div>
+
+    @if (_message is { } message)
+    {
+        <p id="@Section-message" class="@(_isError ? "error" : "ok")">@message</p>
+    }
+
+    @foreach (var line in _state)
+    {
+        <p class="muted">@line</p>
+    }
+</section>
+
+@code {
+    /// <summary>The plugin's section name (<c>TeslaWallConnector</c>); prefixes the element ids.</summary>
+    [Parameter, EditorRequired] public string Section { get; set; } = string.Empty;
+
+    private string Backend { get; set; } = string.Empty;
+    private string _proxyUrl = string.Empty;
+    private string _vin = string.Empty;
+    private string _espHomeUrl = string.Empty;
+    private string _espHomeUser = string.Empty;
+    private string _espHomePassword = string.Empty;
+    private string? _message;
+    private bool _isError;
+    private bool _busy;
+    private List<string> _state = [];
+
+    // What is in use now fills the fields, so a saved link is shown as it is.
+    protected override void OnInitialized()
+    {
+        var options = Links.Options;
+        Backend = options.Backend switch { TeslaBackend.Proxy => "proxy", TeslaBackend.EspHome => "esphome", _ => string.Empty };
+        _proxyUrl = options.ProxyUrl?.ToString() ?? string.Empty;
+        _vin = options.Vin ?? string.Empty;
+        _espHomeUrl = options.EspHomeUrl?.ToString() ?? string.Empty;
+        _espHomeUser = options.EspHomeUser ?? string.Empty;
+    }
+
+    private void SaveBackend()
+    {
+        _state = [];
+        _message = null;
+        if (Backend == string.Empty)
+        {
+            Settings.Get("backend").Clear();
+        }
+        else
+        {
+            Settings.Get("backend").Save(Backend);
+        }
+    }
+
+    private static bool IsHttp(string text) =>
+        Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+
+    private void SaveClicked() => Save();
+
+    // An empty field clears what the page saved; an address that is not http(s) is refused as a whole.
+    private bool Save()
+    {
+        _state = [];
+        _isError = true;
+        var kept = true;
+
+        if (Backend == "proxy")
+        {
+            if (_proxyUrl.Trim().Length > 0 && !IsHttp(_proxyUrl))
+            {
+                _message = LinkText.NotAnAddress;
+                return false;
+            }
+
+            kept &= Put("proxyUrl", _proxyUrl);
+            kept &= Put("vin", _vin.ToUpperInvariant());
+        }
+        else if (Backend == "esphome")
+        {
+            if (_espHomeUrl.Trim().Length > 0 && !IsHttp(_espHomeUrl))
+            {
+                _message = LinkText.NotAnAddress;
+                return false;
+            }
+
+            kept &= Put("espHomeUrl", _espHomeUrl);
+            kept &= Put("espHomeUser", _espHomeUser);
+
+            // The password only when one is typed: the field never shows the saved one.
+            if (_espHomePassword.Length > 0)
+            {
+                kept &= Settings.Get("espHomePassword").Save(_espHomePassword);
+                _espHomePassword = string.Empty;
+            }
+        }
+
+        _isError = !kept;
+        _message = kept ? LinkText.Saved : LinkText.NotSaved;
+        return kept;
+    }
+
+    private bool Put(string name, string value)
+    {
+        var setting = Settings.Get(name);
+        if (value.Trim().Length == 0)
+        {
+            setting.Clear();
+            return true;
+        }
+
+        return setting.Save(value.Trim());
+    }
+
+    // Saves what is typed, then asks the link: it answers, or says plainly why not. A link with no backend throws
+    // NotSetUp where the backends report Reachable=false, and both read the same on the page.
+    private async Task TestAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _message = null;
+        _state = [];
+
+        try
+        {
+            if (Backend != string.Empty && !Save())
+            {
+                return;
+            }
+
+            _message = null;
+            var link = Links.Create();
+
+            TeslaLinkCheck check;
+            try
+            {
+                check = await link.CheckAsync(CancellationToken.None);
+            }
+            catch (TeslaLinkException ex) when (ex.Failure == TeslaLinkFailure.NotSetUp)
+            {
+                _isError = true;
+                _message = LinkText.TestNotSetUp;
+                return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _isError = true;
+                _message = string.Format(CultureInfo.CurrentCulture, LinkText.TestUnreachable, ex.Message);
+                return;
+            }
+
+            if (!check.Reachable)
+            {
+                _isError = true;
+                _message = string.IsNullOrWhiteSpace(check.Problem)
+                    ? LinkText.TestUnreachableNoReason
+                    : string.Format(CultureInfo.CurrentCulture, LinkText.TestUnreachable, check.Problem);
+                return;
+            }
+
+            _isError = false;
+            _message = string.IsNullOrWhiteSpace(check.BackendVersion)
+                ? LinkText.Reachable
+                : string.Format(CultureInfo.CurrentCulture, LinkText.ReachableVersion, check.BackendVersion);
+
+            // The car itself, read without waking it.
+            try
+            {
+                var car = await link.ReadAsync(CancellationToken.None);
+                _state.Add(car.Asleep ? LinkText.CarAsleep
+                    : car.BatteryPercent is { } battery ? string.Format(CultureInfo.CurrentCulture, LinkText.CarAwakeBattery, battery.ToString("0", CultureInfo.CurrentCulture))
+                    : LinkText.CarAwake);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _state.Add(string.Format(CultureInfo.CurrentCulture, LinkText.CarNotRead, ex.Message));
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

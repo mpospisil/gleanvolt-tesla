@@ -5,4 +5,32 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="NotAWallConnector" xml:space="preserve"><value>Zařízení na adrese neodpovídá jako Tesla Wall Connector: {0}</value></data>
+  <data name="Yes" xml:space="preserve"><value>ano</value></data>
+  <data name="No" xml:space="preserve"><value>ne</value></data>
+  <data name="PortHint" xml:space="preserve"><value>Webové rozhraní Wall Connectoru je na portu 80.</value></data>
+  <data name="AnswerVehicle" xml:space="preserve"><value>je připojeno auto</value></data>
+  <data name="AnswerNoVehicle" xml:space="preserve"><value>není připojeno žádné auto</value></data>
+  <data name="WallConnectorHeading" xml:space="preserve"><value>Wall Connector</value></data>
+  <data name="VehicleConnected" xml:space="preserve"><value>Auto připojeno</value></data>
+  <data name="CurrentDrawn" xml:space="preserve"><value>Odebíraný proud</value></data>
+  <data name="PerPhase" xml:space="preserve"><value>Po fázích</value></data>
+  <data name="SessionEnergy" xml:space="preserve"><value>Energie v této relaci</value></data>
+  <data name="NoReading" xml:space="preserve"><value>Zatím nepřečteno</value></data>
+  <data name="HeldHeading" xml:space="preserve"><value>Zadrženo Gleanvolt</value></data>
+  <data name="HeldPaused" xml:space="preserve"><value>pozastaveno (pod 5 A)</value></data>
+  <data name="HeldStopped" xml:space="preserve"><value>zastaveno</value></data>
+  <data name="HeldNot" xml:space="preserve"><value>nezadrženo</value></data>
+  <data name="WrongCarWarning" xml:space="preserve"><value>Na Wall Connectoru je jiné auto než Tesla. Teslě se nic neposílá a starty i změny proudu se odmítají, dokud se auto neodpojí.</value></data>
+  <data name="LastCommandHeading" xml:space="preserve"><value>Poslední příkaz (log)</value></data>
+  <data name="NoCommandYet" xml:space="preserve"><value>Zatím žádný.</value></data>
+  <data name="LimitsHeading" xml:space="preserve"><value>Nejvyšší proud a fáze</value></data>
+  <data name="LimitsIntro" xml:space="preserve"><value>Wall Connector ani jedno nehlásí, proto je zadáváte vy. Gleanvolt nikdy nežádá víc než maximum a auto nikdy nedostane méně než 5 A.</value></data>
+  <data name="MaxCurrent" xml:space="preserve"><value>Nejvyšší proud (A)</value></data>
+  <data name="Phases" xml:space="preserve"><value>Počet fází</value></data>
+  <data name="OnePhase" xml:space="preserve"><value>1 fáze</value></data>
+  <data name="ThreePhases" xml:space="preserve"><value>3 fáze</value></data>
+  <data name="Save" xml:space="preserve"><value>Uložit</value></data>
+  <data name="LimitsSaved" xml:space="preserve"><value>Uloženo.</value></data>
+  <data name="LimitsNotSaved" xml:space="preserve"><value>Nepodařilo se uložit.</value></data>
+  <data name="MaxCurrentRange" xml:space="preserve"><value>Nejvyšší proud je celé číslo od 6 do 80 A.</value></data>
 </root>

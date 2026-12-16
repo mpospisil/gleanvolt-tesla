@@ -1,0 +1,128 @@
+@page "/"
+@implements IDisposable
+@inject TeslaWallConnectorCharger Charger
+@inject WallConnectorClient Client
+@inject TeslaWallConnectorOptions Options
+@inject PluginSettings Settings
+@inject Gleanvolt.Providers.Client.Charger.ChargerProviderConnection Connection
+
+@*
+    The Wall Connector plugin's page: the shared frame, then what the Wall Connector says (its vitals), what Gleanvolt
+    holds back, a warning while another car is on the Wall Connector, and the last command with its outcome (the
+    plugin's log text, in English). Settings: its address, the maximum current and phases, and the car link.
+*@
+
+<PluginFrame>
+    <ChildContent>
+        @if (Charger.WrongCarLatched)
+        {
+            <p id="wrong-car" class="error">@PageText.WrongCarWarning</p>
+        }
+
+        <dl id="wall-connector">
+            <dt>@PageText.VehicleConnected</dt>
+            <dd id="vehicle-connected">@(Charger.LastVitals is { } vitals ? Yes(vitals.VehicleConnected) : PageText.NoReading.ToString())</dd>
+            @if (Charger.LastVitals is { } now)
+            {
+                <dt>@PageText.CurrentDrawn</dt>
+                <dd id="current-drawn">@now.VehicleCurrentA.ToString("0.0", CultureInfo.CurrentCulture) A</dd>
+                @if (now.Phases.Count > 0)
+                {
+                    <dt>@PageText.PerPhase</dt>
+                    <dd>
+                        @foreach (var phase in now.Phases)
+                        {
+                            <div>@phase.VoltageV.ToString("0", CultureInfo.CurrentCulture) V · @phase.CurrentA.ToString("0.0", CultureInfo.CurrentCulture) A</div>
+                        }
+                    </dd>
+                }
+                <dt>@PageText.SessionEnergy</dt>
+                <dd>@((now.SessionEnergyWh / 1000).ToString("0.00", CultureInfo.CurrentCulture)) kWh</dd>
+            }
+            <dt>@PageText.HeldHeading</dt>
+            <dd id="held">@(Charger.Paused ? PageText.HeldPaused : Charger.Stopped ? PageText.HeldStopped : PageText.HeldNot)</dd>
+        </dl>
+
+        <h3>@PageText.LastCommandHeading</h3>
+        <p id="last-command" class="muted">@(Charger.LastCommand ?? PageText.NoCommandYet.ToString())</p>
+    </ChildContent>
+    <Settings>
+        <AddressSection Check="CheckAsync" PortHint="@PageText.PortHint" />
+
+        <section id="limits-section">
+            <h2>@PageText.LimitsHeading</h2>
+            <p class="muted">@PageText.LimitsIntro</p>
+
+            <label for="max-current">@PageText.MaxCurrent</label>
+            <input id="max-current" type="number" min="6" max="80" @bind="_maxCurrent" />
+
+            <label for="phases">@PageText.Phases</label>
+            <select id="phases" @bind="_phases">
+                <option value="1">@PageText.OnePhase</option>
+                <option value="3">@PageText.ThreePhases</option>
+            </select>
+
+            <div class="actions">
+                <button type="button" id="limits-save" @onclick="SaveLimitsAsync">@PageText.Save</button>
+            </div>
+
+            @if (_limitsMessage is { } message)
+            {
+                <p id="limits-message" class="@(_limitsFailed ? "error" : "ok")">@message</p>
+            }
+        </section>
+
+        <CarLinkSection />
+    </Settings>
+</PluginFrame>
+
+@code {
+    private int _maxCurrent;
+    private int _phases;
+    private string? _limitsMessage;
+    private bool _limitsFailed;
+
+    protected override void OnInitialized()
+    {
+        _maxCurrent = Options.MaxCurrentAmps;
+        _phases = Options.Phases;
+        Charger.Changed += Refresh;
+    }
+
+    public void Dispose() => Charger.Changed -= Refresh;
+
+    // The viewer's culture, for the renders the charger's poll asks for from its own thread.
+    private readonly ViewerCulture _viewer = new();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+
+    private static string Yes(bool value) => value ? PageText.Yes : PageText.No;
+
+    // The address is saved before this runs, and the client reads it from the settings.
+    private async Task<string> CheckAsync(DeviceAddress address, byte? unitId)
+    {
+        var vitals = await Client.GetVitalsAsync(CancellationToken.None);
+        return vitals.VehicleConnected ? PageText.AnswerVehicle : PageText.AnswerNoVehicle;
+    }
+
+    private async Task SaveLimitsAsync()
+    {
+        if (_maxCurrent is < 6 or > 80)
+        {
+            _limitsFailed = true;
+            _limitsMessage = PageText.MaxCurrentRange;
+            return;
+        }
+
+        var kept = Settings.Get("maxCurrentAmps").Save(_maxCurrent.ToString(CultureInfo.InvariantCulture));
+        kept &= Settings.Get("phases").Save(_phases.ToString(CultureInfo.InvariantCulture));
+        _limitsFailed = !kept;
+        _limitsMessage = kept ? PageText.LimitsSaved : PageText.LimitsNotSaved;
+
+        // Gleanvolt reads the new capabilities with the next reading.
+        if (kept && Connection.IsAttached)
+        {
+            await Connection.PublishNowAsync();
+        }
+    }
+}
