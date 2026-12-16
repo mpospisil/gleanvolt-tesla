@@ -168,7 +168,8 @@ Gleanvolt remembers the first charger plugin it accepts and lets in no other; to
   current change on a car that reads stopped also starts it (unless Gleanvolt has stopped charging).
 - **The last command (log)** on the page is the plugin's English log text: what was asked and how it ended.
 - **A recording for testers.** **Start recording** on the page records every exchange with the Wall Connector and the
-  car backend, as sent and as received, for 15 minutes while Gleanvolt runs as usual. **Download** it and attach it to an
+  car backend, as sent and as received, for 15 minutes while Gleanvolt runs as usual. The car's VIN shows as `VIN` in it,
+  and passwords are left out. **Download** it and attach it to an
   [issue](https://github.com/mpospisil/gleanvolt-tesla/issues): it is how hardware nobody here has gets verified.
 
 ## Dry run first

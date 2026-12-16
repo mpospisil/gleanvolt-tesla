@@ -21,7 +21,7 @@ builder.Services.AddSingleton(provider => new TeslaLinkFactory(
 
 // Each recorded while a recording runs.
 builder.Services.AddHttpClient(WallConnectorClient.HttpClientName).AddHttpMessageHandler<RecordingHandler>();
-builder.Services.AddHttpClient(TeslaLinkFactory.ProxyClientName).AddHttpMessageHandler<RecordingHandler>();
-builder.Services.AddHttpClient(TeslaLinkFactory.EspHomeClientName).AddHttpMessageHandler<RecordingHandler>();
+// The proxy's recording shows the car's VIN as "VIN": a tester attaches it to a public issue.
+builder.Services.AddTeslaLinkClients(recording => recording.AddHttpMessageHandler<RecordingHandler>());
 
 PluginHost.Build(builder).Run();

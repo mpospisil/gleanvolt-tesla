@@ -20,7 +20,7 @@ builder.Services.AddSingleton(provider => new TeslaLinkFactory(
     Section,
     provider.GetRequiredService<TimeProvider>()));
 
-builder.Services.AddHttpClient(TeslaLinkFactory.ProxyClientName);
-builder.Services.AddHttpClient(TeslaLinkFactory.EspHomeClientName);
+// The car plugin records nothing; the clients get the link's timeout.
+builder.Services.AddTeslaLinkClients();
 
 CarPluginHost.Build(builder).Run();

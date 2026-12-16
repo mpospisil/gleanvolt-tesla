@@ -88,3 +88,20 @@ public sealed class TeslaLinkFactoryTests : IDisposable
         public HttpClient CreateClient(string name) => new();
     }
 }
+
+public sealed class TeslaLinkClientsTests
+{
+    [Theory]
+    [InlineData(TeslaLinkFactory.ProxyClientName)]
+    [InlineData(TeslaLinkFactory.EspHomeClientName)]
+    public void The_link_clients_give_up_after_30_s_not_HttpClients_100(string name)
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddTeslaLinkClients();
+        using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+        var client = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IHttpClientFactory>(provider).CreateClient(name);
+
+        Assert.Equal(TimeSpan.FromSeconds(30), client.Timeout);
+    }
+}
