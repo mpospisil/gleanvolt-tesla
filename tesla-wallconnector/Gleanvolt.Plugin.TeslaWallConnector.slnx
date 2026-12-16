@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Gleanvolt.Plugin.TeslaWallConnector/Gleanvolt.Plugin.TeslaWallConnector.csproj" />
+  <Project Path="tests/Gleanvolt.Plugin.TeslaWallConnector.Tests/Gleanvolt.Plugin.TeslaWallConnector.Tests.csproj" />
+  <Project Path="../link/src/Gleanvolt.Tesla.Link/Gleanvolt.Tesla.Link.csproj" />
+  <Project Path="../link/tests/Gleanvolt.Tesla.Link.Tests/Gleanvolt.Tesla.Link.Tests.csproj" />
+</Solution>
