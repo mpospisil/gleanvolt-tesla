@@ -1,0 +1,80 @@
+name: Release
+
+# One plugin, from a tag of its own: tesla-wallconnector-v1.0.0, tesla-v1.0.0. The build, the image,
+# the zips, the .debs and the Release are the shared workflow in mpospisil/gleanvolt-plugin-release; this file only
+# says which plugin the tag names. A dispatch with dry-run builds and checks everything and publishes nothing.
+
+on:
+  push:
+    tags: ['*-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The plugin tag to build, e.g. tesla-v1.0.0.'
+        type: string
+        required: true
+      dry-run:
+        description: 'Build and check everything, publish nothing.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.plugin.outputs.name }}
+      project: ${{ steps.plugin.outputs.project }}
+      section: ${{ steps.plugin.outputs.section }}
+      port: ${{ steps.plugin.outputs.port }}
+      kind: ${{ steps.plugin.outputs.kind }}
+      version: ${{ steps.plugin.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which plugin and which version
+        id: plugin
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          name="${TAG%%-v*}"
+          version="${TAG#*-v}"
+          row=$(jq -c --arg name "$name" '.[] | select(.name == $name)' plugins.json)
+          if [ -z "$row" ]; then
+            echo "::error::$TAG names no plugin in plugins.json"
+            exit 1
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::$TAG has no version after -v"
+            exit 1
+          fi
+          {
+            echo "name=$name"
+            echo "version=$version"
+            echo "project=$(jq -r .project <<< "$row")"
+            echo "section=$(jq -r .section <<< "$row")"
+            echo "port=$(jq -r .port <<< "$row")"
+            echo "kind=$(jq -r .kind <<< "$row")"
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plugin
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    uses: mpospisil/gleanvolt-plugin-release/.github/workflows/release.yml@v1
+    with:
+      name: ${{ needs.plugin.outputs.name }}
+      project: ${{ needs.plugin.outputs.project }}
+      section: ${{ needs.plugin.outputs.section }}
+      port: ${{ fromJSON(needs.plugin.outputs.port) }}
+      kind: ${{ needs.plugin.outputs.kind }}
+      version: ${{ needs.plugin.outputs.version }}
+      dry-run: ${{ inputs.dry-run || false }}
+      # A tag push builds the pushed tag (empty keeps the default), a real dispatch builds the tag it names, and a dry
+      # run builds the branch it was started on: the tag only names the plugin and version, so it need not exist.
+      source-ref: ${{ !inputs.dry-run && inputs.tag || '' }}
+    secrets: inherit

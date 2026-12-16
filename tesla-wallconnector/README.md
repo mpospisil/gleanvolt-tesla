@@ -64,8 +64,10 @@ role can start and stop charging and set the current, and cannot unlock or drive
 The proxy has **no login of its own**: anyone who can reach it can charge or stop your car.
 
 - On the **same machine as Gleanvolt's plugin**, bind it to `127.0.0.1` only, and enter `http://127.0.0.1:8080` on the
-  plugin's page. With host networking the proxy listens on port 8080; limit it to the loopback address with the proxy's
-  listen-address setting, or with the machine's firewall.
+  plugin's page. With host networking the proxy listens on port 8080; its environment variable `httpListenAddress`
+  (default `:8080`, all addresses) sets where: `httpListenAddress=127.0.0.1:8080`, as in
+  [`docker/compose.example.yml`](../docker/compose.example.yml), limits it to the loopback address. Open it (for
+  example `:8080`) only while you pair from another machine, or limit it with the machine's firewall.
 - On another machine, allow port 8080 from the plugin's machine only.
 - **Never expose it to the internet**, with a port forward or otherwise.
 

@@ -1,0 +1,48 @@
+# Gleanvolt's Tesla plugins with the TeslaBleHttpProxy: copy it, set Gleanvolt__Endpoint, and
+#   docker compose -f compose.example.yml up -d
+# The ESP32 backend needs no proxy: drop that service and see esphome/README.md.
+
+services:
+  tesla-ble-proxy:
+    image: wimaha/tesla-ble-http-proxy:2.5.0
+    container_name: tesla-ble-proxy
+    restart: unless-stopped
+    # How the container reaches the machine's Bluetooth adapter.
+    privileged: true
+    network_mode: host
+    environment:
+      # The proxy has no login of its own: anyone who can reach it can charge or stop the car. Loopback only, for the
+      # plugins on this machine. To pair from another machine, open it for that while (":8080" listens on every
+      # address), and set it back after.
+      - httpListenAddress=127.0.0.1:8080
+    volumes:
+      - /var/run/dbus:/var/run/dbus
+      # The key pair the proxy makes for itself: keep it, or you pair again.
+      - tesla-ble-keys:/key
+
+  # The charger plugin: reads the Wall Connector, commands the car. Its page is on port 8112.
+  tesla-wallconnector:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-tesla-wallconnector:latest
+    container_name: gleanvolt-plugin-tesla-wallconnector
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - Gleanvolt__Endpoint=http://localhost:8090
+    volumes:
+      - tesla-wallconnector-data:/data
+
+  # The car plugin: the Tesla's battery and charging state, for a car with no Wall Connector or beside one. Port 8113.
+  tesla:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-tesla:latest
+    container_name: gleanvolt-plugin-tesla
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - Gleanvolt__Endpoint=http://localhost:8090
+    volumes:
+      - tesla-data:/data
+
+volumes:
+  tesla-ble-keys:
+  tesla-wallconnector-data:
+  tesla-data:

@@ -16,12 +16,12 @@
   <data name="PerPhase" xml:space="preserve"><value>Po fázích</value></data>
   <data name="SessionEnergy" xml:space="preserve"><value>Energie v této relaci</value></data>
   <data name="NoReading" xml:space="preserve"><value>Zatím nepřečteno</value></data>
-  <data name="HeldHeading" xml:space="preserve"><value>Zadrženo Gleanvolt</value></data>
+  <data name="HeldHeading" xml:space="preserve"><value>Zadrženo Gleanvoltem</value></data>
   <data name="HeldPaused" xml:space="preserve"><value>pozastaveno (pod 5 A)</value></data>
   <data name="HeldStopped" xml:space="preserve"><value>zastaveno</value></data>
   <data name="HeldNot" xml:space="preserve"><value>nezadrženo</value></data>
   <data name="WrongCarWarning" xml:space="preserve"><value>Na Wall Connectoru je jiné auto než Tesla. Teslě se nic neposílá a starty i změny proudu se odmítají, dokud se auto neodpojí.</value></data>
-  <data name="LastCommandHeading" xml:space="preserve"><value>Poslední příkaz (log)</value></data>
+  <data name="LastCommandHeading" xml:space="preserve"><value>Poslední příkaz (log, anglicky)</value></data>
   <data name="NoCommandYet" xml:space="preserve"><value>Zatím žádný.</value></data>
   <data name="LimitsHeading" xml:space="preserve"><value>Nejvyšší proud a fáze</value></data>
   <data name="LimitsIntro" xml:space="preserve"><value>Wall Connector ani jedno nehlásí, proto je zadáváte vy. Gleanvolt nikdy nežádá víc než maximum a auto nikdy nedostane méně než 5 A.</value></data>

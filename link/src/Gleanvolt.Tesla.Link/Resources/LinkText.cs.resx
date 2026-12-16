@@ -24,7 +24,7 @@
   <data name="Saved" xml:space="preserve"><value>Uloženo.</value></data>
   <data name="NotSaved" xml:space="preserve"><value>Nepodařilo se uložit.</value></data>
   <data name="NotAnAddress" xml:space="preserve"><value>To není adresa začínající http:// nebo https://.</value></data>
-  <data name="TestNotSetUp" xml:space="preserve"><value>Nenastaveno: nejdřív vyberte, jak se k autu dostat.</value></data>
+  <data name="TestNotSetUp" xml:space="preserve"><value>Není nastaveno. Nejdřív vyberte, jak se Gleanvolt k autu připojí.</value></data>
   <data name="TestUnreachable" xml:space="preserve"><value>Nedá se spojit: {0}</value></data>
   <data name="TestUnreachableNoReason" xml:space="preserve"><value>Nedá se spojit.</value></data>
   <data name="Reachable" xml:space="preserve"><value>Spojení funguje.</value></data>

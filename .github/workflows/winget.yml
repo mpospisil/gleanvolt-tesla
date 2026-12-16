@@ -1,0 +1,49 @@
+name: Publish to WinGet
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release tag to submit, e.g. tesla-v1.0.0.'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.plugin.outputs.name }}
+      project: ${{ steps.plugin.outputs.project }}
+      winget: ${{ steps.plugin.outputs.winget }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plugin
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          name="${TAG%%-v*}"
+          row=$(jq -c --arg name "$name" '.[] | select(.name == $name)' plugins.json)
+          [ -n "$row" ] || { echo "::error::$TAG names no plugin in plugins.json"; exit 1; }
+          {
+            echo "name=$name"
+            echo "project=$(jq -r .project <<< "$row")"
+            echo "winget=$(jq -r '.winget // false' <<< "$row")"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$(jq -r '.winget // false' <<< "$row")" != "true" ]; then
+            echo "$name is not on winget yet; nothing submitted." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  winget:
+    needs: plugin
+    if: needs.plugin.outputs.winget == 'true'
+    uses: mpospisil/gleanvolt-plugin-release/.github/workflows/winget.yml@v1
+    with:
+      name: ${{ needs.plugin.outputs.name }}
+      project: ${{ needs.plugin.outputs.project }}
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+    secrets: inherit

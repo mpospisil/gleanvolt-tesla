@@ -21,7 +21,7 @@
   <data name="HeldStopped" xml:space="preserve"><value>stopped</value></data>
   <data name="HeldNot" xml:space="preserve"><value>not held</value></data>
   <data name="WrongCarWarning" xml:space="preserve"><value>Another car is on the Wall Connector, not the Tesla. Nothing is sent to the Tesla, and starts and current changes are refused, until the car is unplugged.</value></data>
-  <data name="LastCommandHeading" xml:space="preserve"><value>Last command (log)</value></data>
+  <data name="LastCommandHeading" xml:space="preserve"><value>Last command (log, in English)</value></data>
   <data name="NoCommandYet" xml:space="preserve"><value>None yet.</value></data>
   <data name="LimitsHeading" xml:space="preserve"><value>Maximum current and phases</value></data>
   <data name="LimitsIntro" xml:space="preserve"><value>The Wall Connector does not report either, so they are yours to enter. Gleanvolt never asks for more than the maximum, and the car never gets less than 5 A.</value></data>

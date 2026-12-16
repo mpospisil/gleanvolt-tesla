@@ -1,0 +1,52 @@
+name: CI
+
+# Every push and pull request: each plugin's own solution, built and tested on its own (the shared link library's tests
+# are inside both), against the SDK's test harness and fake devices. The images are built too, without pushing, so a
+# broken Dockerfile shows here first.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tesla-wallconnector, project: TeslaWallConnector }
+          - { name: tesla, project: Tesla }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test ${{ matrix.name }}
+        run: dotnet test ${{ matrix.name }}/Gleanvolt.Plugin.${{ matrix.project }}.slnx -c Release
+
+  image:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: tesla-wallconnector, project: TeslaWallConnector, section: TeslaWallConnector, port: 8112 }
+          - { name: tesla, project: Tesla, section: Tesla, port: 8113 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image (amd64 only, not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: false
+          build-args: |
+            PLUGIN=${{ matrix.project }}
+            SECTION=${{ matrix.section }}
+            PORT=${{ matrix.port }}
