@@ -7,4 +7,8 @@
     <Project Path="tesla-wallconnector/src/Gleanvolt.Plugin.TeslaWallConnector/Gleanvolt.Plugin.TeslaWallConnector.csproj" />
     <Project Path="tesla-wallconnector/tests/Gleanvolt.Plugin.TeslaWallConnector.Tests/Gleanvolt.Plugin.TeslaWallConnector.Tests.csproj" />
   </Folder>
+  <Folder Name="/tesla/">
+    <Project Path="tesla/src/Gleanvolt.Plugin.Tesla/Gleanvolt.Plugin.Tesla.csproj" />
+    <Project Path="tesla/tests/Gleanvolt.Plugin.Tesla.Tests/Gleanvolt.Plugin.Tesla.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -1,0 +1,62 @@
+@page "/"
+@implements IDisposable
+@inject TeslaCar Car
+@inject TimeProvider Time
+
+@*
+    The Tesla plugin's page: the shared frame (status, Gleanvolt's car), then what the Tesla last said, with its age and
+    its charge limit, which only this page shows, and the car link's settings. Opening it never reads the car; a car
+    that sleeps is never woken, so the numbers may be old.
+*@
+
+<CarFrame>
+    <ChildContent>
+        <section>
+            <h2>@PageText.Heading</h2>
+
+            @if (Car.LastReading is { } reading)
+            {
+                <dl id="tesla">
+                    @if (reading.SocPercent is { } soc)
+                    {
+                        <dt>@PageText.Battery</dt>
+                        <dd id="battery">@soc.ToString("0", CultureInfo.CurrentCulture) %</dd>
+                    }
+                    <dt>@PageText.ChargeLimit</dt>
+                    <dd id="charge-limit">@(Car.ChargeLimitPercent is { } limit ? $"{limit.ToString(CultureInfo.CurrentCulture)} %" : PageText.Unknown.ToString())</dd>
+                    <dt>@PageText.LastRead</dt>
+                    <dd id="last-read">@Age(reading.CapturedAt)</dd>
+                </dl>
+                <p class="muted">@PageText.Sleeping</p>
+            }
+            else
+            {
+                <p id="no-reading" class="muted">@PageText.NoReading</p>
+            }
+        </section>
+    </ChildContent>
+    <Settings>
+        <LinkSettings Section="Tesla" />
+    </Settings>
+</CarFrame>
+
+@code {
+    protected override void OnInitialized() => Car.Changed += Refresh;
+
+    public void Dispose() => Car.Changed -= Refresh;
+
+    // The viewer's culture, for the renders the car's reads ask for from their own thread.
+    private readonly ViewerCulture _viewer = new();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+
+    private string Age(DateTimeOffset at)
+    {
+        var age = Time.GetUtcNow() - at;
+        var text = age < TimeSpan.FromMinutes(1) ? PageText.JustNow.ToString()
+            : age < TimeSpan.FromHours(1) ? PageText.MinutesAgo.ToString().Replace("{0}", ((int)age.TotalMinutes).ToString(CultureInfo.CurrentCulture))
+            : age < TimeSpan.FromDays(1) ? PageText.HoursAgo.ToString().Replace("{0}", ((int)age.TotalHours).ToString(CultureInfo.CurrentCulture))
+            : PageText.DaysAgo.ToString().Replace("{0}", ((int)age.TotalDays).ToString(CultureInfo.CurrentCulture));
+        return $"{at.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} ({text})";
+    }
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Tesla</value></data>
+  <data name="Battery" xml:space="preserve"><value>Baterie</value></data>
+  <data name="ChargeLimit" xml:space="preserve"><value>Limit nabíjení</value></data>
+  <data name="Unknown" xml:space="preserve"><value>zatím neznámý</value></data>
+  <data name="LastRead" xml:space="preserve"><value>Poslední odpověď auta</value></data>
+  <data name="JustNow" xml:space="preserve"><value>právě teď</value></data>
+  <data name="MinutesAgo" xml:space="preserve"><value>před {0} min</value></data>
+  <data name="HoursAgo" xml:space="preserve"><value>před {0} h</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>před {0} dny</value></data>
+  <data name="Sleeping" xml:space="preserve"><value>Gleanvolt Teslu nikdy nebudí. Dokud spí, jsou tu poslední hodnoty, které poskytla, s jejich stářím.</value></data>
+  <data name="NoReading" xml:space="preserve"><value>Tesla zatím neodpověděla. Níže nastavte spojení s autem; spící auto se neprobouzí.</value></data>
+  <data name="NotSetUp" xml:space="preserve"><value>Spojení s autem ještě není nastavené: na stránce pluginu vyberte, jak se Gleanvolt k Tesle připojí.</value></data>
+  <data name="Refused" xml:space="preserve"><value>Spojení s autem požadavek odmítlo: {0}</value></data>
+</root>
