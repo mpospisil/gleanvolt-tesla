@@ -40,6 +40,13 @@ public sealed class TeslaWallConnectorOptions(PluginSettings settings)
     /// </summary>
     public TimeSpan StopGrace { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// After the Wall Connector reports a vehicle plugged in, how long the car's own "cable out" or "not charging" is not
+    /// believed: the proxy's cache or the ESP32's last word may still be from before the plug-in. A command in this
+    /// window fails and Gleanvolt tries again; the wrong-car check never latches in it.
+    /// </summary>
+    public TimeSpan PlugInSettle { get; init; } = TimeSpan.FromSeconds(60);
+
     /// <summary>How long one read of the vitals may take: Gleanvolt wants a reading within 5 s.</summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(1.5);
 

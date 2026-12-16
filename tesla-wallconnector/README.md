@@ -155,14 +155,17 @@ Gleanvolt remembers the first charger plugin it accepts and lets in no other; to
 - **The wrong-car check.** The Wall Connector does not say which car is on it. Before a start or a current change the
   plugin asks the Tesla whether its charge cable is in. A sleeping Tesla is **woken once**. If the cable is not in, another car is
   on the Wall Connector: the page warns, nothing is sent to the Tesla, and every start and current change is refused
-  **until the Wall Connector reports no vehicle** (the car is unplugged).
+  **until the Wall Connector reports no vehicle** (the car is unplugged). For the first **60 seconds after a plug-in** the
+  car may not have reported its cable yet: a command that would depend on it fails with "The car has not reported its
+  cable yet; trying again." and nothing is sent or remembered as the wrong car.
 - **A stop or pause reaches the Tesla only when the Tesla is the car charging.** If nothing flows, or another car is on
   the Wall Connector, it is only remembered. A sleeping Tesla is read, never woken for a stop.
 - **The car starting by itself is reported, not overridden.** A Tesla starts on plug-in, on its schedule, or from
   its app. Current flowing against a pause or stop makes the plugin forget the pause or stop and report what happens;
   Gleanvolt then decides again.
 - **A 30-second grace after the plugin's own stop**: the car ramping down is not mistaken for a car that started by itself.
-- **The pause and stop are not kept across a restart.** Gleanvolt decides again.
+- **The pause and stop are not kept across a restart.** Gleanvolt decides again. A Tesla keeps a stop by itself, so a
+  current change on a car that reads stopped also starts it (unless Gleanvolt has stopped charging).
 - **The last command (log)** on the page is the plugin's English log text: what was asked and how it ended.
 - **A recording for testers.** **Start recording** on the page records every exchange with the Wall Connector and the
   car backend, as sent and as received, for 15 minutes while Gleanvolt runs as usual. **Download** it and attach it to an

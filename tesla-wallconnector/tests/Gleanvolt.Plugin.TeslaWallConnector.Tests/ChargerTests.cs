@@ -712,6 +712,110 @@ public sealed class ChargerTests : IAsyncLifetime
         Assert.Null(charger.LastReading);
     }
 
+    // ---- Just after a plug-in the car may not have reported its cable yet: no wrong-car latch then ----
+
+    private const string NotYet = "The car has not reported its cable yet; trying again.";
+
+    // The Wall Connector sees no vehicle, then one: the plug-in the plugin times its settle window from.
+    private async Task<(TeslaWallConnectorCharger Charger, ChargerTestHub Hub, FakeTimeProvider Time)> PluggedInAsync()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var charger = Charger(time);
+        var hub = await ConnectAsync(charger);
+        _unit.VehicleConnected = false;
+        await hub.ReadAsync();
+        _unit.VehicleConnected = true;
+        await hub.ReadAsync();
+        return (charger, hub, time);
+    }
+
+    [Fact]
+    public async Task A_stale_Disconnected_10_s_after_plug_in_fails_the_start_without_latching()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Disconnected);
+        var (charger, hub, time) = await PluggedInAsync();
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        var result = await hub.SetChargingAllowedAsync(true);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(NotYet, result.Error);
+        Assert.False(charger.WrongCarLatched);
+        Assert.Equal(["Read"], _link.Calls);
+    }
+
+    [Fact]
+    public async Task A_Disconnected_70_s_after_plug_in_latches_wrong_car()
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, TeslaChargingState.Disconnected);
+        var (charger, hub, time) = await PluggedInAsync();
+
+        time.Advance(TimeSpan.FromSeconds(70));
+        var result = await hub.SetCurrentAsync(10);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(WrongCar, result.Error);
+        Assert.True(charger.WrongCarLatched);
+        Assert.Equal(["Read"], _link.Calls);
+    }
+
+    [Theory]
+    [InlineData(TeslaChargingState.Disconnected, false)]
+    [InlineData(TeslaChargingState.Stopped, false)]
+    [InlineData(TeslaChargingState.Complete, false)]
+    [InlineData(TeslaChargingState.Unknown, true)]
+    public async Task A_pause_with_flow_10_s_after_plug_in_and_a_car_not_charging_fails_and_sends_nothing(TeslaChargingState state, bool asleep)
+    {
+        _link.State = new TeslaChargeState(false, 50, 80, state);
+        _link.Asleep = asleep;
+        var (charger, hub, time) = await PluggedInAsync();
+        _unit.Charging(10);
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        var result = await hub.SetCurrentAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(NotYet, result.Error);
+        Assert.False(charger.WrongCarLatched);
+        Assert.True(charger.Paused);
+        Assert.Equal(["Read"], _link.Calls);
+    }
+
+    [Fact]
+    public async Task A_stop_with_flow_70_s_after_plug_in_and_an_asleep_car_latches_wrong_car()
+    {
+        _link.Asleep = true;
+        var (charger, hub, time) = await PluggedInAsync();
+        _unit.Charging(10);
+
+        time.Advance(TimeSpan.FromSeconds(70));
+        var result = await hub.SetChargingAllowedAsync(false);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.True(charger.WrongCarLatched);
+        Assert.Equal(["Read"], _link.Calls);
+    }
+
+    [Fact]
+    public async Task A_stop_with_flow_10_s_after_plug_in_still_stops_a_Tesla_that_is_charging()
+    {
+        var (charger, hub, time) = await PluggedInAsync();
+        TeslaCharges(10);
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        var result = await hub.SetChargingAllowedAsync(false);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["Read", "StopCharging"], _link.Calls);
+        Assert.True(charger.Stopped);
+    }
+
+    [Fact]
+    public async Task The_settle_window_is_an_option_of_60_s()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(60), new TeslaWallConnectorOptions(_harness.Settings).PlugInSettle);
+    }
+
     // ---- A stop or pause reaches the Tesla only when the Tesla itself is the car charging ----
 
     private async Task<(TeslaWallConnectorCharger Charger, ChargerTestHub Hub)> FlowingAsync()

@@ -22,7 +22,8 @@ namespace Gleanvolt.Plugin.TeslaWallConnector;
 /// <para><b>The wrong car.</b> The Wall Connector does not say which car is plugged in. Before a start or a setpoint the
 /// plugin asks the Tesla (waking it once if asleep) whether its cable is in; when it is not, another car is on the Wall
 /// Connector and every start and setpoint is refused, with nothing sent, until the Wall Connector reports no
-/// vehicle.</para>
+/// vehicle. Within <see cref="TeslaWallConnectorOptions.PlugInSettle"/> of a plug-in the car's word is not trusted yet:
+/// a command it would decide fails instead, and nothing latches.</para>
 ///
 /// <para><b>Commands</b> first read fresh vitals (nothing goes out on stale ones) and run within
 /// <see cref="TeslaWallConnectorOptions.CommandBudget"/>. A pause or stop with nothing flowing sends nothing.</para>
@@ -37,6 +38,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
     internal const string StillAsleepMessage = "The car did not wake up.";
     internal const string UnknownStateMessage = "The car's charging state is unknown.";
     internal const string TooSlowMessage = "The car did not answer in time.";
+    internal const string NotSettledMessage = "The car has not reported its cable yet; trying again.";
 
     private readonly WallConnectorClient _client;
     private readonly Func<ITeslaLink> _links;
@@ -58,6 +60,10 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
     // When the plugin's own stop or pause was last accepted by the car: flow within the grace after it is the car
     // still ramping down, not a car that started by itself.
     private DateTimeOffset? _stopSentAt;
+
+    // When the vitals last showed vehicle_connected go from false to true; null when the plugin has not seen that edge
+    // (a restart with the car already plugged in), which means no settle window.
+    private DateTimeOffset? _pluggedInAt;
 
     public TeslaWallConnectorCharger(
         WallConnectorClient client, TeslaLinkFactory links, TeslaWallConnectorOptions options, TimeProvider time, ILogger<TeslaWallConnectorCharger> logger)
@@ -143,6 +149,7 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         LastCommand = null;
         LastVitals = null;
         _stopSentAt = null;
+        _pluggedInAt = null;
         base.Reset();
     }
 
@@ -166,6 +173,14 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         }
 
         var car = await link.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+        // Just plugged in, a car that does not say it is charging may only not have said so yet: nothing is sent, nothing
+        // latched, and the command fails so Gleanvolt asks again.
+        if (WithinPlugInSettle() && (car.Asleep || car.Charging is not (TeslaChargingState.Charging or TeslaChargingState.Starting)))
+        {
+            throw new InvalidOperationException(NotSettledMessage);
+        }
+
         if (car.Asleep || car.Charging == TeslaChargingState.Disconnected)
         {
             LatchWrongCar();
@@ -249,6 +264,11 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             throw new InvalidOperationException(UnknownStateMessage);
         }
 
+        if (car.Charging == TeslaChargingState.Disconnected && WithinPlugInSettle())
+        {
+            throw new InvalidOperationException(NotSettledMessage);
+        }
+
         if (!car.CableIn)
         {
             LatchWrongCar();
@@ -325,6 +345,15 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
             throw;
         }
 
+        if (vitals.VehicleConnected && _connected == false)
+        {
+            _pluggedInAt = _time.GetUtcNow();
+        }
+        else if (!vitals.VehicleConnected)
+        {
+            _pluggedInAt = null;
+        }
+
         if (!vitals.VehicleConnected || _connected == false)
         {
             // Unplugged, or plugged in again since the last vitals: a new session. The car forgets its own stop.
@@ -359,6 +388,8 @@ public sealed class TeslaWallConnectorCharger : PluginCharger
         Healthy();
         return vitals;
     }
+
+    private bool WithinPlugInSettle() => _pluggedInAt is { } at && _time.GetUtcNow() - at < _options.PlugInSettle;
 
     private bool WithinStopGrace() => _stopSentAt is { } sent && _time.GetUtcNow() - sent < _options.StopGrace;
 
