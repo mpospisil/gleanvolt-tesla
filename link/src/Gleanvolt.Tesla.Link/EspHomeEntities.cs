@@ -3,7 +3,7 @@ namespace Gleanvolt.Tesla.Link;
 /// <summary>
 /// The ESP32's entities the link uses, by the names yoziru/esphome-tesla-ble gives them at commit
 /// <see cref="ComponentCommit"/> (its <c>components/tesla_ble_vehicle/__init__.py</c>; <see cref="Version"/> comes from its
-/// <c>packages/common.yml</c>). The component names its entities itself, so <c>esphome/tesla-ble-gleanvolt.yaml</c> pins the
+/// <c>packages/common.yml</c>, <see cref="BleSignal"/> from its <c>packages/client.yml</c>). The component names its entities itself, so <c>esphome/tesla-ble-gleanvolt.yaml</c> pins the
 /// same commit and lists these names, and a test checks the two agree.
 /// </summary>
 /// <remarks>
@@ -15,6 +15,14 @@ internal static class EspHomeEntities
 {
     /// <summary>The component's commit these names were read from.</summary>
     public const string ComponentCommit = "9088f19b70cdc2174bfbc8e863e4aba7d00c0845";
+
+    /// <summary>
+    /// sensor: the Bluetooth signal (RSSI) of the connection to the car, from the repository's <c>packages/client.yml</c>
+    /// (ESPHome's <c>ble_client</c> rssi sensor). ESPHome publishes NaN when the connection closes, and it has no state
+    /// before the first: the only entity at the pinned commit that says the ESP32 has lost the car (the component itself
+    /// keeps every value it last heard).
+    /// </summary>
+    public const string BleSignal = "BLE Signal";
 
     /// <summary>binary_sensor: the car sleeps.</summary>
     public const string Asleep = "Asleep";

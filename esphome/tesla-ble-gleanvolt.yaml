@@ -12,7 +12,8 @@ substitutions:
 esphome:
   name: tesla-ble-gleanvolt
   friendly_name: Tesla BLE
-  # web_server addresses entities by name in this release line; 2026.11.3 carries a critical security fix.
+  # Gleanvolt addresses entities by name, which web_server does in this release line (name only from 2026.11.3; checked in
+  # its web_server.cpp, UrlMatch::match_entity). `esphome config` passes on 2026.11.3 and 2026.12.0.
   min_version: 2026.11.3
 
 packages:
@@ -24,7 +25,8 @@ packages:
     files: [tesla-ble-esp32-generic.dashboard.yml]
 
 tesla_ble_vehicle:
-  # A charging-only key: start and stop, amps, limit, charge port. No unlocking, no driving.
+  # A charging-only key: start and stop, amps, limit, charge port. No unlocking, no driving. Merged into the package's
+  # tesla_ble_vehicle block over its role: DRIVER; `esphome config` shows the result as role: CHARGING_MANAGER.
   role: CHARGING_MANAGER
 
 api:
@@ -39,7 +41,8 @@ wifi:
 
 web_server:
   port: 80
-  # Firmware updates go through ESPHome's encrypted OTA only, not the web page.
+  # No firmware upload through this web page: updates go through ESPHome's encrypted OTA. (ESPHome still lets the
+  # captive portal take one while the fallback hotspot is up, which needs wifi_hotspot_password.)
   ota: false
   auth:
     # Basic, stated so ESPHome 2027.1.0's change of default to digest does not lock Gleanvolt out.
@@ -49,6 +52,9 @@ web_server:
 
 # The entities Gleanvolt uses. The component creates and names them (the YAML cannot rename them); the names are
 # listed here so a test can check them against Gleanvolt's EspHomeEntities. REST paths are /<domain>/<name>.
+# BLE Signal comes from the package's ble_client; it has no value while the ESP32 is not connected to the car, which is
+# how Gleanvolt tells a stale reading from a current one.
+#   sensor         name: BLE Signal
 #   binary_sensor  name: Asleep
 #   sensor         name: Battery
 #   sensor         name: Range

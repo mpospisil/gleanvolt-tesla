@@ -19,6 +19,7 @@ public class EspHomeLinkTests
 
     /// <summary>A device that answers every sensor the link reads, for an awake car.</summary>
     private static FakeEspHome AwakeCar(string charging = "Charging") => new FakeEspHome()
+        .Get("sensor", "BLE Signal", FakeEspHome.Sensor("BLE Signal", -68))
         .Get("binary_sensor", "Asleep", FakeEspHome.Binary("binary_sensor", "Asleep", false))
         .Get("sensor", "Battery", FakeEspHome.Sensor("Battery", 62))
         .Get("number", "Charging Limit", FakeEspHome.Number("Charging Limit", 80))
@@ -46,7 +47,7 @@ public class EspHomeLinkTests
         var state = await Link(esp).ReadAsync(CancellationToken.None);
 
         Assert.Equal(new TeslaChargeState(Asleep: true), state);
-        Assert.Equal(["GET /binary_sensor/Asleep"], esp.Requests);
+        Assert.Equal(["GET /sensor/BLE Signal", "GET /binary_sensor/Asleep"], esp.Requests);
     }
 
     [Fact]
@@ -101,7 +102,7 @@ public class EspHomeLinkTests
 
         Assert.Equal(TeslaLinkFailure.Unreachable, error.Failure);
         Assert.Equal("The ESP32 has not heard from the car yet.", error.Message);
-        Assert.Equal(["GET /binary_sensor/Asleep", "GET /text_sensor/Charging"], esp.Requests);
+        Assert.Equal(["GET /sensor/BLE Signal", "GET /binary_sensor/Asleep", "GET /text_sensor/Charging"], esp.Requests);
     }
 
     [Fact]
@@ -131,7 +132,21 @@ public class EspHomeLinkTests
         var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(esp).ReadAsync(CancellationToken.None));
 
         Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
-        Assert.Equal(["GET /binary_sensor/Asleep"], esp.Requests);
+        Assert.Equal(["GET /sensor/BLE Signal", "GET /binary_sensor/Asleep"], esp.Requests);
+    }
+
+    [Fact]
+    public async Task An_ESP32_that_has_lost_the_car_is_Unreachable_and_nothing_else_is_read()
+    {
+        // The BLE client's RSSI sensor publishes NaN (null in the web_server's JSON) when the Bluetooth connection
+        // closes, and has no state before the first one; every other entity keeps its last value.
+        var esp = AwakeCar().Get("sensor", "BLE Signal", FakeEspHome.Sensor("BLE Signal", null));
+
+        var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(esp).ReadAsync(CancellationToken.None));
+
+        Assert.Equal(TeslaLinkFailure.Unreachable, error.Failure);
+        Assert.Equal("The ESP32 has lost the car.", error.Message);
+        Assert.Equal(["GET /sensor/BLE Signal"], esp.Requests);
     }
 
     [Fact]

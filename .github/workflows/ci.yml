@@ -50,3 +50,18 @@ jobs:
             PLUGIN=${{ matrix.project }}
             SECTION=${{ matrix.section }}
             PORT=${{ matrix.port }}
+
+  esphome:
+    # The ESP32 configuration as ESPHome reads it, with throwaway secrets: the component's package still merges, and the
+    # key stays charging-only.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: esphome config
+        run: |
+          cp esphome/secrets.example.yaml esphome/secrets.yaml
+          sed -i "s|^api_encryption_key: .*|api_encryption_key: \"$(openssl rand -base64 32)\"|" esphome/secrets.yaml
+          echo 'web_password: "ci-only"' >> esphome/secrets.yaml
+          docker run --rm -v "$PWD/esphome:/config" ghcr.io/esphome/esphome:2026.12.0 config tesla-ble-gleanvolt.yaml > config.txt 2>&1
+          grep -q "Configuration is valid" config.txt
+          grep -q "role: CHARGING_MANAGER" config.txt

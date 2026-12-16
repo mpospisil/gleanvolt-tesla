@@ -8,7 +8,8 @@ namespace Gleanvolt.Tesla.Link;
 
 /// <summary>
 /// The car through an ESP32 running ESPHome with yoziru/esphome-tesla-ble (<c>esphome/tesla-ble-gleanvolt.yaml</c>), over
-/// ESPHome's <c>web_server</c> REST API. Reads return what the ESP32 last heard from the car and never wake it. A command is
+/// ESPHome's <c>web_server</c> REST API. Reads return what the ESP32 last heard from the car, only while its Bluetooth
+/// connection to the car is up, and never wake it. A command is
 /// confirmed by reading its entity back every half second until it shows the new value; the caller's token bounds the wait.
 /// </summary>
 internal sealed class EspHomeLink(HttpClient http, TeslaLinkOptions options, TimeProvider time) : ITeslaLink
@@ -18,6 +19,13 @@ internal sealed class EspHomeLink(HttpClient http, TeslaLinkOptions options, Tim
 
     public async Task<TeslaChargeState> ReadAsync(CancellationToken ct)
     {
+        // Out of Bluetooth reach, every entity keeps the last value the ESP32 heard, so a stale reading would look current.
+        // The BLE client's signal sensor is the one that tells: NaN once the connection closes, no state before the first.
+        if (await ReadNumberAsync("sensor", EspHomeEntities.BleSignal, ct) is null)
+        {
+            throw new TeslaLinkException(TeslaLinkFailure.Unreachable, "The ESP32 has lost the car.");
+        }
+
         if (await ReadSwitchAsync("binary_sensor", EspHomeEntities.Asleep, ct))
         {
             return new TeslaChargeState(Asleep: true);
