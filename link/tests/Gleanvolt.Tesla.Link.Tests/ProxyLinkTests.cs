@@ -213,11 +213,14 @@ public class ProxyLinkTests
     [InlineData("""{"response":{"response":{"vehicleSleepStatus":7}}}""")]
     public async Task A_malformed_body_controller_answer_is_Rejected(string json)
     {
-        var proxy = new FakeProxy().On("body_controller_state", json);
+        var proxy = new FakeProxy()
+            .On("body_controller_state", json)
+            .On("vehicle_data", FakeProxy.ChargeState(62, 80, "Charging", 11, 150));
 
         var error = await Assert.ThrowsAsync<TeslaLinkException>(() => Link(proxy).ReadAsync(CancellationToken.None));
 
         Assert.Equal(TeslaLinkFailure.Rejected, error.Failure);
+        Assert.DoesNotContain(proxy.Requests, r => r.Url.AbsolutePath.EndsWith("vehicle_data"));
     }
 
     [Theory]

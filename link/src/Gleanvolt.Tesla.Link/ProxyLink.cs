@@ -16,10 +16,15 @@ internal sealed class ProxyLink(HttpClient http, TeslaLinkOptions options) : ITe
     public async Task<TeslaChargeState> ReadAsync(CancellationToken ct)
     {
         var body = await SendAsync(HttpMethod.Get, "body_controller_state", null, [], ct);
-        if (Unwrap(body) is { ValueKind: JsonValueKind.Object } bodyState
-            && bodyState.TryGetProperty("vehicleSleepStatus", out var sleep)
-            && sleep.ValueKind == JsonValueKind.String
-            && sleep.GetString() == Asleep)
+        if (Unwrap(body) is not { ValueKind: JsonValueKind.Object } bodyState
+            || !bodyState.TryGetProperty("vehicleSleepStatus", out var sleep)
+            || sleep.ValueKind != JsonValueKind.String)
+        {
+            // Not knowing whether the car sleeps, asking for its data could wake it.
+            throw new TeslaLinkException(TeslaLinkFailure.Rejected, "The proxy's answer had no vehicleSleepStatus.");
+        }
+
+        if (sleep.GetString() == Asleep)
         {
             return new TeslaChargeState(Asleep: true);
         }
