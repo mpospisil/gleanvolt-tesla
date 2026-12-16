@@ -23,8 +23,14 @@ public sealed record TeslaLinkCheck(bool Reachable, string? BackendVersion, stri
 public enum TeslaLinkFailure { NotSetUp, Unreachable, Refused, TimedOut, Rejected }
 
 /// <summary>A link call that failed, and why.</summary>
-public sealed class TeslaLinkException(TeslaLinkFailure failure, string message) : Exception(message)
+public sealed class TeslaLinkException(TeslaLinkFailure failure, string message, Exception? inner) : Exception(message, inner)
 {
+    /// <summary>A failure with no underlying exception.</summary>
+    public TeslaLinkException(TeslaLinkFailure failure, string message)
+        : this(failure, message, null)
+    {
+    }
+
     /// <summary>Why it failed.</summary>
     public TeslaLinkFailure Failure { get; } = failure;
 }
