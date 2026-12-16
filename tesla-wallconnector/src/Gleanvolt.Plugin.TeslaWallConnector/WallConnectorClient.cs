@@ -78,6 +78,13 @@ public sealed class WallConnectorClient
 
         using (response)
         {
+            // A server error is transient, as a rebooting unit answers; any other refusal is not a Wall Connector's.
+            if ((int)response.StatusCode >= 500)
+            {
+                throw new WallConnectorException(WallConnectorFailure.Unreachable,
+                    $"{address.Authority} answered HTTP {(int)response.StatusCode} to {VitalsPath}.");
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 throw new WallConnectorException(WallConnectorFailure.NotAWallConnector,

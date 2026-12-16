@@ -1,3 +1,4 @@
+using System.Net;
 using Gleanvolt.Chargers;
 using Gleanvolt.Providers.Testing;
 
@@ -101,6 +102,19 @@ public sealed class WallConnectorClientTests : IAsyncLifetime
         var error = await Assert.ThrowsAsync<WallConnectorException>(() => Client().GetVitalsAsync(CancellationToken.None));
 
         Assert.Equal(WallConnectorFailure.NotAWallConnector, error.Failure);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task A_server_error_is_Unreachable_as_a_rebooting_unit_answers(HttpStatusCode status)
+    {
+        _unit.Fail = status;
+
+        var error = await Assert.ThrowsAsync<WallConnectorException>(() => Client().GetVitalsAsync(CancellationToken.None));
+
+        Assert.Equal(WallConnectorFailure.Unreachable, error.Failure);
+        Assert.Contains(((int)status).ToString(System.Globalization.CultureInfo.InvariantCulture), error.Message);
     }
 
     [Fact]
