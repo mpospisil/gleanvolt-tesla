@@ -22,6 +22,12 @@ devices and not yet run on one. Every test here is synthetic.
 The Wall Connector's own API only reports, and a Tesla is steered over Bluetooth. Both plugins therefore talk to the car
 through a small device within Bluetooth reach of where it parks. Pick one on the plugin's page.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/two-ways-to-reach-the-car-dark.svg">
+  <img src="docs/two-ways-to-reach-the-car.svg" width="100%"
+       alt="Two ways to reach the car. 1: TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car, here the same machine as Gleanvolt and both plugins. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.">
+</picture>
+
 | | TeslaBleHttpProxy | An ESP32 |
 |---|---|---|
 | What it is | A container on a Linux machine with Bluetooth, such as a Raspberry Pi | A classic ESP32 board you flash with ESPHome |

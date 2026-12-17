@@ -27,6 +27,12 @@ recording to an issue.
 
 Either backend does the same job; pick one on the plugin's page.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/two-ways-to-reach-the-car-dark.svg">
+  <img src="../docs/two-ways-to-reach-the-car.svg" width="100%"
+       alt="Two ways to reach the car. 1: TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car, here the same machine as Gleanvolt and both plugins. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.">
+</picture>
+
 | | TeslaBleHttpProxy | An ESP32 |
 |---|---|---|
 | What it is | [wimaha/TeslaBleHttpProxy](https://github.com/wimaha/TeslaBleHttpProxy), a container on a Linux machine with Bluetooth | A classic ESP32 board you flash with ESPHome |
