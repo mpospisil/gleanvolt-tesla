@@ -35,6 +35,12 @@ the key with the car) is described in the
 [Wall Connector plugin's guide](../tesla-wallconnector/README.md#choose-how-gleanvolt-reaches-the-car); the ESP32 in
 [`../esphome/README.md`](../esphome/README.md). Both plugins can share the same backend.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/two-ways-to-reach-the-car-dark.svg">
+  <img src="../docs/two-ways-to-reach-the-car.svg" width="100%"
+       alt="Two ways to reach the car. 1: Gleanvolt, both plugins and TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.">
+</picture>
+
 On the page: choose the backend, enter its address (and the car's VIN for the proxy; the web user and password for the
 ESP32), **Save**, then **Test the link**. The test says whether the backend answers and whether the car is awake; it never
 wakes the car, and gives up after 15 seconds. The page cannot tell whether the key is paired: an awake car with a battery
