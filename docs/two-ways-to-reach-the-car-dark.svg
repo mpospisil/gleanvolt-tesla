@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="720" viewBox="0 0 1300 720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Two ways Gleanvolt reaches a Tesla</title>
+  <desc>1: Gleanvolt, both plugins and TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.</desc>
+  <defs>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4493f8"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9198a1"/></marker>
+    <marker id="a-bt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ab7df8"/></marker>
+    <g id="car">
+      <path d="M8,42 L22,24 Q34,10 64,8 L118,8 Q138,10 154,24 L172,30 Q180,33 180,42 L180,48 L8,48 Z" fill="#f85149"/>
+      <path d="M40,24 L54,13 L90,12 L90,24 Z M98,12 L124,13 L140,24 L98,24 Z" fill="#0d1117" opacity="0.85"/>
+      <circle cx="46" cy="48" r="11" fill="#9198a1"/><circle cx="46" cy="48" r="4" fill="#3d444d"/>
+      <circle cx="144" cy="48" r="11" fill="#9198a1"/><circle cx="144" cy="48" r="4" fill="#3d444d"/>
+    </g>
+    <g id="wallbox">
+      <rect x="0" y="0" width="56" height="84" rx="14" fill="#59636e" stroke="#9198a1" stroke-width="1.5"/>
+      <rect x="10" y="10" width="36" height="4" rx="2" fill="#9198a1"/>
+      <path d="M31,28 L20,48 L28,48 L24,64 L37,42 L29,42 Z" fill="#ffd33d"/>
+    </g>
+    <style>
+      .title { font-size: 20px; font-weight: 700; fill: #e6edf3; }
+      .sub { font-size: 14px; fill: #9198a1; }
+      .zone { font-size: 13.5px; font-weight: 600; fill: #79c0ff; }
+      .mach { font-size: 13px; font-weight: 600; fill: #9198a1; }
+      .node { fill: #161b22; stroke: #3d444d; stroke-width: 1.5; }
+      .gv { fill: #e6edf3; }
+      .link { fill: #2a1f3d; stroke: #ab7df8; stroke-width: 1.5; }
+      .name { font-size: 15px; font-weight: 600; fill: #e6edf3; text-anchor: middle; }
+      .name-w { font-size: 15px; font-weight: 700; fill: #0d1117; text-anchor: middle; }
+      .code { font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; fill: #9198a1; text-anchor: middle; }
+      .lbl { font-size: 13px; fill: #79c0ff; }
+      .lbl-grey { font-size: 13px; fill: #9198a1; font-style: italic; }
+      .lbl-bt { font-size: 14px; font-weight: 700; fill: #ab7df8; }
+      .cmd { stroke: #4493f8; stroke-width: 2; fill: none; marker-end: url(#a-blue); }
+      .api { stroke: #9198a1; stroke-width: 1.5; fill: none; }
+      .read { stroke: #9198a1; stroke-width: 2; stroke-dasharray: 6 5; fill: none; marker-end: url(#a-grey); }
+      .bt { stroke: #ab7df8; stroke-width: 4; stroke-dasharray: 2 7; stroke-linecap: round; fill: none; marker-end: url(#a-bt); }
+      .cable { stroke: #e6edf3; stroke-width: 5; stroke-linecap: round; fill: none; }
+      .reach { fill: #388bfd; fill-opacity: 0.12; stroke: #4493f8; stroke-width: 1.5; stroke-dasharray: 8 6; }
+      .machine { fill: #151b23; stroke: #3d444d; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1300" height="720" fill="#0d1117"/>
+
+  <!-- Panel 1: TeslaBleHttpProxy -->
+  <g transform="translate(25,0)">
+    <text x="0" y="34" class="title">1 · TeslaBleHttpProxy on a Linux machine</text>
+    <text x="0" y="58" class="sub">Gleanvolt's machine must be within Bluetooth reach of the car</text>
+
+    <rect x="0" y="74" width="610" height="520" rx="28" class="reach"/>
+    <text x="22" y="100" class="zone">Within Bluetooth reach of where the car parks (about 5–10 m)</text>
+
+    <rect x="20" y="116" width="420" height="340" rx="12" class="machine"/>
+    <text x="36" y="140" class="mach">A Linux machine with Bluetooth, such as a Raspberry Pi</text>
+
+    <rect x="150" y="156" width="160" height="42" rx="8" class="gv"/>
+    <text x="230" y="182" class="name-w">Gleanvolt</text>
+
+    <rect x="40" y="230" width="180" height="56" rx="8" class="node"/>
+    <text x="130" y="254" class="name">Car plugin</text>
+    <text x="130" y="273" class="code">tesla</text>
+    <rect x="240" y="230" width="180" height="56" rx="8" class="node"/>
+    <text x="330" y="254" class="name">Charger plugin</text>
+    <text x="330" y="273" class="code">tesla-wallconnector</text>
+    <path d="M205,198 L140,230" class="api"/>
+    <path d="M255,198 L320,230" class="api"/>
+
+    <rect x="140" y="360" width="180" height="56" rx="8" class="link"/>
+    <text x="230" y="384" class="name">TeslaBleHttpProxy</text>
+    <text x="230" y="403" class="code">container</text>
+
+    <path d="M130,288 L193,357" class="cmd"/>
+    <path d="M330,288 L267,357" class="cmd"/>
+    <text x="150" y="330" class="lbl" text-anchor="end">reads battery</text>
+    <text x="310" y="322" class="lbl">start, stop,</text>
+    <text x="310" y="338" class="lbl">set amps</text>
+
+    <text x="548" y="130" class="name">Wall Connector</text>
+    <use href="#wallbox" x="520" y="140"/>
+    <path d="M516,190 C485,198 455,250 424,258" class="read"/>
+    <text x="456" y="300" class="lbl-grey">status only</text>
+
+    <use href="#car" x="380" y="490"/>
+    <text x="470" y="580" class="name">Tesla</text>
+    <path d="M548,224 C552,330 570,420 535,492" class="cable"/>
+    <text x="566" y="380" class="sub">cable</text>
+
+    <path d="M322,400 C362,430 382,460 405,488" class="bt"/>
+    <text x="236" y="470" class="lbl-bt">Bluetooth</text>
+  </g>
+
+  <!-- Panel 2: ESP32 -->
+  <g transform="translate(665,0)">
+    <text x="0" y="34" class="title">2 · An ESP32 in the garage</text>
+    <text x="0" y="58" class="sub">Gleanvolt runs anywhere on your network; only the ESP32 is near the car</text>
+
+    <rect x="20" y="74" width="420" height="214" rx="12" class="machine"/>
+    <text x="36" y="98" class="mach">Gleanvolt's machine: a NAS, server or Pi, anywhere</text>
+
+    <rect x="150" y="112" width="160" height="42" rx="8" class="gv"/>
+    <text x="230" y="138" class="name-w">Gleanvolt</text>
+
+    <rect x="40" y="186" width="180" height="56" rx="8" class="node"/>
+    <text x="130" y="210" class="name">Car plugin</text>
+    <text x="130" y="229" class="code">tesla</text>
+    <rect x="240" y="186" width="180" height="56" rx="8" class="node"/>
+    <text x="330" y="210" class="name">Charger plugin</text>
+    <text x="330" y="229" class="code">tesla-wallconnector</text>
+    <path d="M205,154 L140,186" class="api"/>
+    <path d="M255,154 L320,186" class="api"/>
+
+    <rect x="0" y="330" width="610" height="264" rx="28" class="reach"/>
+    <text x="22" y="580" class="zone">Garage: within Bluetooth reach of the car</text>
+
+    <rect x="140" y="370" width="180" height="56" rx="8" class="link"/>
+    <text x="230" y="394" class="name">ESP32</text>
+    <text x="230" y="413" class="code">ESPHome</text>
+
+    <path d="M130,244 L193,367" class="cmd"/>
+    <path d="M330,244 L267,367" class="cmd"/>
+    <text x="148" y="303" class="lbl" text-anchor="end">reads battery</text>
+    <text x="148" y="319" class="lbl" text-anchor="end">over Wi-Fi</text>
+    <text x="312" y="303" class="lbl">start, stop, set amps</text>
+    <text x="312" y="319" class="lbl">over Wi-Fi</text>
+
+    <use href="#wallbox" x="520" y="366"/>
+    <text x="548" y="474" class="name">Wall Connector</text>
+    <path d="M540,362 C530,290 500,225 424,214" class="read"/>
+    <text x="452" y="196" class="lbl-grey">status only (LAN)</text>
+
+    <use href="#car" x="330" y="500"/>
+    <text x="420" y="584" class="name">Tesla</text>
+    <path d="M548,450 C552,490 530,505 506,512" class="cable"/>
+
+    <path d="M232,428 C262,470 300,500 342,510" class="bt"/>
+    <text x="252" y="500" class="lbl-bt" text-anchor="end">Bluetooth</text>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(25,630)">
+    <line x1="0" y1="20" x2="50" y2="20" class="cmd"/>
+    <text x="60" y="25" class="sub">commands and readings</text>
+    <path d="M265,20 L315,20" class="bt"/>
+    <text x="325" y="25" class="sub">Bluetooth to the car</text>
+    <line x1="505" y1="20" x2="555" y2="20" class="read"/>
+    <text x="565" y="25" class="sub">status only: the Wall Connector takes no commands</text>
+    <line x1="965" y1="20" x2="1015" y2="20" class="cable"/>
+    <text x="1025" y="25" class="sub">charging cable</text>
+    <text x="0" y="68" class="sub">Gleanvolt never commands the Wall Connector: start, stop and current always go to the car.</text>
+  </g>
+</svg>
