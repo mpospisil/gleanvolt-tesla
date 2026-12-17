@@ -30,7 +30,7 @@ Either backend does the same job; pick one on the plugin's page.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/two-ways-to-reach-the-car-dark.svg">
   <img src="../docs/two-ways-to-reach-the-car.svg" width="100%"
-       alt="Two ways to reach the car. 1: Gleanvolt, both plugins and TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.">
+       alt="Two ways to reach the car. 1: TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car, here the same machine as Gleanvolt and both plugins. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.">
 </picture>
 
 | | TeslaBleHttpProxy | An ESP32 |

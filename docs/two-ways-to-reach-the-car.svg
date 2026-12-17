@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="720" viewBox="0 0 1300 720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title>Two ways Gleanvolt reaches a Tesla</title>
-  <desc>1: Gleanvolt, both plugins and TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.</desc>
+  <desc>1: TeslaBleHttpProxy on a Linux machine within Bluetooth reach of the car, here the same machine as Gleanvolt and both plugins. 2: Gleanvolt anywhere on the network, an ESP32 in the garage within Bluetooth reach. In both, the Wall Connector only reports its status; start, stop and current always go to the car.</desc>
   <defs>
     <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker>
     <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker>
@@ -45,7 +45,7 @@
   <!-- Panel 1: TeslaBleHttpProxy -->
   <g transform="translate(25,0)">
     <text x="0" y="34" class="title">1 · TeslaBleHttpProxy on a Linux machine</text>
-    <text x="0" y="58" class="sub">Gleanvolt's machine must be within Bluetooth reach of the car</text>
+    <text x="0" y="58" class="sub">The proxy's machine must be within Bluetooth reach of the car; here it is Gleanvolt's</text>
 
     <rect x="0" y="74" width="610" height="520" rx="28" class="reach"/>
     <text x="22" y="100" class="zone">Within Bluetooth reach of where the car parks (about 5–10 m)</text>
@@ -124,7 +124,7 @@
     <text x="312" y="319" class="lbl">over Wi-Fi</text>
 
     <use href="#wallbox" x="520" y="366"/>
-    <text x="548" y="474" class="name">Wall Connector</text>
+    <text x="508" y="413" class="name" style="text-anchor: end">Wall Connector</text>
     <path d="M540,362 C530,290 500,225 424,214" class="read"/>
     <text x="452" y="196" class="lbl-grey">status only (LAN)</text>
 
